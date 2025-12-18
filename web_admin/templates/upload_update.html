@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Загрузка обновления{% endblock %}
+{% block content %}
+<h2>Загрузить обновление (zip-архив)</h2>
+<form method="post" enctype="multipart/form-data">
+    <div class="mb-3">
+        <input type="file" name="update_zip" accept=".zip" class="form-control" required>
+    </div>
+    <button type="submit" class="btn btn-primary">Загрузить и обновить</button>
+    <a href="{{ url_for('admin.dashboard') }}" class="btn btn-secondary">Отмена</a>
+</form>
+{% endblock %} 

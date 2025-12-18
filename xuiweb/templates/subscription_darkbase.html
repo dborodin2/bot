@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ project_name }} - Настройка</title>
+    <!-- ДОБАВЛЕНО: Скрипт Telegram Web App -->
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800&display=swap');
+        
+        :root {
+            --bg-gradient-start: #1e222a;
+            --bg-gradient-mid1: #2a2f38;
+            --bg-gradient-mid2: #16191e;
+            --bg-gradient-end: #1e222a;
+            
+            --card-bg-color: rgba(30, 35, 45, 0.9); 
+            --card-border-color: rgba(173, 186, 199, 0.2);
+            
+            --text-primary: #f0f6fc;
+            --text-secondary: #8b949e;
+            --text-accent: #ffffff;
+            
+            --accent-glow-start: #388bfd;
+            --accent-glow-end: #58a6ff;
+
+            --status-active-bg: rgba(46, 160, 67, 0.15);
+            --status-active-text: #3fb950;
+            --status-expired-bg: rgba(248, 81, 73, 0.15);
+            --status-expired-text: #f85149;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes fadeInContent {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.07); }
+            100% { transform: scale(1); }
+        }
+        
+        @keyframes countdownPulse {
+            0% { transform: scale(1.1); }
+            50% { transform: scale(1.3); }
+            100% { transform: scale(1.1); }
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            padding: 3rem 1rem;
+            color: var(--text-primary);
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+            background-color: var(--bg-gradient-end);
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            position: relative;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: linear-gradient(-45deg, var(--bg-gradient-start), var(--bg-gradient-mid1), var(--bg-gradient-mid2), var(--bg-gradient-end));
+            z-index: -1;
+            transform: translateZ(0);
+        }
+
+        .card {
+            width: 100%;
+            max-width: 520px;
+            background: var(--card-bg-color);
+            border: 1.5px solid var(--card-border-color);
+            border-radius: 32px;
+            padding: 3rem;
+            box-shadow: 0 16px 60px -15px rgba(0, 0, 0, 0.4);
+            text-align: center;
+            animation: fadeIn 0.8s ease-out forwards;
+            backdrop-filter: blur(12px);
+            will-change: transform, opacity;
+        }
+
+        h1 {
+            font-size: 2.75rem;
+            font-weight: 800;
+            margin: 0 0 0.5rem;
+            letter-spacing: -1.5px;
+            background: linear-gradient(90deg, #c9d1d9, #e6edf3, #f0f6fc);
+            background-clip: text;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 0 30px rgba(200, 210, 220, 0.2);
+        }
+
+        .subtitle {
+            font-size: 1.1rem;
+            color: var(--text-secondary);
+            margin: 0 0 3rem 0;
+            font-weight: 400;
+        }
+
+        .sub-details-grid { display: grid; grid-template-columns: auto 1fr; gap: 1.2rem 1.5rem; background: rgba(0, 0, 0, 0.25); border-radius: 20px; padding: 1.5rem; margin-bottom: 2rem; border: 1px solid rgba(255, 255, 255, 0.08); animation: fadeIn 0.8s ease-out 0.2s forwards; opacity: 0; align-items: center; }
+        .sub-detail-item { display: contents; }
+        .label-group { display: flex; align-items: center; gap: 0.85rem; font-size: 0.95rem; color: var(--text-secondary); }
+        .label-group .icon { font-size: 1.4rem; width: 24px; text-align: center; opacity: 0.8; }
+        .value { font-weight: 600; color: var(--text-accent); font-size: 1rem; text-align: left; }
+        .full-width-item { grid-column: 1 / -1; display: flex; align-items: center; gap: 0.75rem; font-size: 1rem; }
+        .status-badge { padding: 0.3em 0.8em; border-radius: 1em; font-size: 0.9em; font-weight: 600; margin-left: auto; }
+        .status-badge.active { background: var(--status-active-bg); color: var(--status-active-text); }
+        .status-badge.expired { background: var(--status-expired-bg); color: var(--status-expired-text); }
+        .servers-list { display: flex; flex-direction: column; gap: 0.5rem; }
+        .label-group.align-top { align-items: flex-start; padding-top: 0.1rem; }
+        
+        .app-selector-title {
+            color: var(--text-secondary);
+            font-weight: 500;
+            margin-bottom: 1rem;
+            font-size: 1rem;
+            text-align: center;
+        }
+        .app-selector {
+            display: flex;
+            gap: 0.75rem;
+            margin-bottom: 2rem;
+            justify-content: center;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        .app-tab {
+            flex: 1;
+            max-width: 180px;
+            padding: 0.75rem 1rem;
+            border-radius: 12px;
+            background-color: transparent;
+            border: 1.5px solid var(--card-border-color);
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.65rem;
+        }
+        .app-tab.active {
+            background-color: rgba(88, 166, 255, 0.1);
+            color: var(--text-accent);
+            border-color: var(--accent-glow-end);
+            box-shadow: 0 4px 10px -5px rgba(0,0,0,0.5);
+        }
+        .app-tab:not(.active):hover {
+            background-color: rgba(255,255,255,0.05);
+            border-color: rgba(173, 186, 199, 0.4);
+        }
+        .tab-icon {
+            height: 1.5em;
+            width: 1.5em;
+            object-fit: contain;
+        }
+
+        .app-specific-content { display: none; animation: fadeInContent 0.5s ease; }
+        .app-specific-content.active { display: block; }
+        .steps { text-align: left; position: relative; padding-top: 1rem; border-top: 1px solid var(--card-border-color); }
+        .steps::before { content: ''; position: absolute; left: 21px; top: 1rem; bottom: 21px; width: 2px; background: linear-gradient(to bottom, transparent, var(--accent-glow-start), var(--accent-glow-end), transparent); opacity: 0.5; border-radius: 1px; }
+        .step { display: flex; align-items: flex-start; margin-bottom: 3.5rem; animation: fadeIn 0.8s ease-out forwards; opacity: 0; will-change: opacity, transform; }
+        .step:nth-child(1) { animation-delay: 0.4s; }
+        .step:nth-child(2) { animation-delay: 0.6s; }
+        .step:nth-child(3) { animation-delay: 0.8s; }
+        .step:nth-child(4) { animation-delay: 1.0s; }
+        .step:last-child { margin-bottom: 0; }
+        .step-number { background: linear-gradient(45deg, var(--accent-glow-start), var(--accent-glow-end)); color: white; border-radius: 50%; width: 42px; height: 42px; min-width: 42px; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 1.25rem; margin-right: 1.5rem; position: relative; z-index: 2; box-shadow: 0 0 20px 0px rgba(88, 166, 255, 0.4); }
+        .step-content { width: 100%; }
+        .step-content h2 { font-size: 1.5rem; font-weight: 700; margin: 0.25rem 0 0.75rem 0; color: var(--text-accent); }
+        .step-content p { margin: 0 0 1.5rem 0; color: var(--text-secondary); line-height: 1.6; }
+        .button { display: inline-flex; align-items: center; justify-content: center; gap: 0.75rem; width: 100%; padding: 1rem; border-radius: 16px; text-decoration: none; font-weight: 600; font-size: 1rem; border: 1px solid var(--card-border-color); background-color: rgba(139, 148, 158, 0.1); color: var(--text-primary); cursor: pointer; transition: all 0.3s ease; box-sizing: border-box; will-change: transform; }
+        .button:hover { transform: translateY(-3px); background-color: rgba(139, 148, 158, 0.2); border-color: rgba(139, 148, 158, 0.4); }
+        .button-cta { display: flex; align-items: center; justify-content: center; gap: 1rem; width: 100%; padding: 1rem; border-radius: 16px; text-decoration: none; font-weight: 600; font-size: 1rem; border: 1.5px solid var(--accent-glow-start); background: linear-gradient(45deg, rgba(56, 139, 253, 0.2), rgba(88, 166, 255, 0.2)); color: var(--text-accent); cursor: pointer; transition: all 0.3s ease; box-sizing: border-box; will-change: transform, box-shadow; margin-bottom: 1.5rem; box-shadow: 0 0 25px -10px var(--accent-glow-start); position: relative; }
+        .button-cta:hover { transform: translateY(-3px) scale(1.02); box-shadow: 0 0 35px -8px var(--accent-glow-end); }
+        .button-cta .icon { font-size: 1.5rem; animation: pulse 2.5s infinite ease-in-out; }
+        .btn-icon { height: 1.5em; width: auto; }
+        .app-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+        .app-buttons .github-button { grid-column: 1 / -1; }
+        .visual-block { margin-top: 1.5rem; }
+        .qr-code-wrapper { padding: 1rem; background: white; border-radius: 22px; display: inline-block; line-height: 0; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.2); }
+        .qr-code-wrapper img { width: 100%; height: 100%; border-radius: 14px; }
+        .support-button-container { margin-top: 3rem; animation: fadeIn 0.8s ease-out 1.2s forwards; opacity: 0; }
+        .copy-button .icon-copy, .copy-button .text-copy { display: inline-block; }
+        .copy-button .icon-check, .copy-button .text-copied { display: none; }
+        .copy-button.copied .icon-copy, .copy-button.copied .text-copy { display: none; }
+        .copy-button.copied .icon-check, .copy-button.copied .text-copied { display: inline-block; }
+        
+        .apps-section-title { color: var(--text-secondary); font-weight: 500; margin-bottom: 1rem; text-align: left; }
+        .pc-app-buttons { grid-template-columns: 1fr 1fr 1fr; }
+
+        .notice { margin-top: 1.25rem; padding: 0.9rem 1rem; border-radius: 12px; border: 1px solid var(--card-border-color); background: rgba(139, 148, 158, 0.1); color: var(--text-accent); display: flex; align-items: flex-start; gap: 0.6rem; }
+        .notice .icon { font-size: 1.2rem; line-height: 1; }
+        .notice.warning { background: rgba(248, 81, 73, 0.12); border-color: rgba(248, 81, 73, 0.35); }
+
+        .redirect-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(10, 12, 16, 0.8); backdrop-filter: blur(10px); z-index: 2000; display: flex; justify-content: center; align-items: center; opacity: 0; visibility: hidden; transition: opacity 0.4s ease, visibility 0.4s ease; }
+        .redirect-overlay.visible { opacity: 1; visibility: visible; }
+        .redirect-content { text-align: center; color: var(--text-primary); animation: fadeIn 0.5s ease-out; max-width: 90%; width: 450px; }
+        .redirect-content .icon { font-size: 3.5rem; animation: pulse 2s infinite ease-in-out; margin-bottom: 1rem; }
+        .redirect-content h2 { font-size: 2rem; font-weight: 700; margin: 0 0 0.75rem; }
+        .redirect-content p { font-size: 1.1rem; line-height: 1.6; color: var(--text-secondary); margin: 0; }
+        .redirect-content .countdown { margin-top: 1.5rem; font-size: 1rem; font-weight: 500; color: var(--text-secondary); }
+        .redirect-content .countdown-timer { font-weight: 700; color: var(--text-accent); display: inline-block; transform: scale(1.1); animation: countdownPulse 1s infinite ease-in-out; }
+        
+        @media (max-width: 767px) {
+            body { padding: 1.5rem 1rem; }
+            .card { padding: 2rem 1.5rem; border-radius: 24px; }
+            h1 { font-size: 2.2rem; }
+            .subtitle { font-size: 1rem; margin-bottom: 2rem; }
+            .sub-details-grid { grid-template-columns: 1fr; padding: 1rem; gap: 1rem 0; }
+            .value { text-align: left; }
+            .full-width-item .status-badge { margin-left: auto; }
+            .steps { margin-top: 2rem; padding-top: 2rem; }
+            .step { margin-bottom: 2.5rem; }
+            .step-number { width: 36px; height: 36px; min-width: 36px; font-size: 1.1rem; margin-right: 1rem; }
+            .step-content h2 { font-size: 1.25rem; }
+            .support-button-container { margin-top: 2rem; }
+            .app-buttons, .pc-app-buttons { grid-template-columns: 1fr; }
+            .app-buttons .github-button { grid-column: auto; }
+            .pc-apps { display: none; }
+        }
+
+        @media (min-width: 768px) {
+            .app-selector-title, .app-selector { display: none; }
+            .mobile-apps { display: none; }
+            .pc-apps { display: block; }
+        }
+
+        .view-toggle { display: flex; gap: 0.5rem; justify-content: center; margin: -0.5rem 0 1.5rem; }
+        .view-btn { padding: 0.5rem 0.9rem; border-radius: 999px; border: 1px solid var(--card-border-color); background: rgba(139, 148, 158, 0.1); color: var(--text-secondary); font-weight: 600; cursor: pointer; transition: all 0.2s ease; }
+        .view-btn.active { color: var(--text-accent); border-color: var(--accent-glow-end); background: rgba(88, 166, 255, 0.1); box-shadow: 0 4px 12px -6px rgba(0,0,0,0.6); }
+
+        body.force-mobile .app-selector-title,
+        body.force-mobile .app-selector { display: flex !important; }
+        body.force-mobile .mobile-apps { display: block !important; }
+        body.force-mobile .pc-apps { display: none !important; }
+
+        body.force-desktop .app-selector-title,
+        body.force-desktop .app-selector { display: none !important; }
+        body.force-desktop .mobile-apps { display: none !important; }
+        body.force-desktop .pc-apps { display: block !important; }
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+
+    <div class="card">
+        <h1>{{ project_name }}</h1>
+        <p class="subtitle">Ваша персональная инструкция по подключению</p>
+
+        <div class="sub-details-grid">
+            <div class="full-width-item">
+                <span class="label-group"><span class="icon">👤</span></span>
+                <span class="value">{{ sub_details.username or '—' }}</span>
+                {% if sub_details.sub_status %}
+                <span class="status-badge {{ 'active' if sub_details.sub_status == 'Активна' else 'expired' }}">
+                    {{ sub_details.sub_status }}
+                </span>
+                {% endif %}
+            </div>
+            <div class="sub-detail-item">
+                <div class="label-group"><span class="icon">📅</span><span>Действует до:</span></div>
+                <span class="value">{{ sub_details.end_date_msk_str or '—' }}</span>
+            </div>
+            <div class="sub-detail-item">
+                <div class="label-group"><span class="icon">⏳</span><span>Осталось:</span></div>
+                <span class="value">{{ sub_details.time_left_str or '—' }}</span>
+            </div>
+            <div class="sub-detail-item">
+                <div class="label-group"><span class="icon">💻</span><span>Устройств:</span></div>
+                <span class="value">{{ sub_details.limit_ip_display or '—' }}</span>
+            </div>
+            {% if traffic_info %}
+            <div class="sub-detail-item">
+                <div class="label-group"><span class="icon">⚡️</span><span>Трафик:</span></div>
+                <span class="value">{{ traffic_info }}</span>
+            </div>
+            {% endif %}
+            {% if servers_with_config %}
+            <div class="sub-detail-item">
+                <div class="label-group align-top"><span class="icon">🌐</span><span>Серверы:</span></div>
+                <div class="value servers-list">
+                    {% for srv in servers_with_config %}
+                        <span>{{ srv }}</span>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+        </div>
+        
+        <div class="view-toggle" aria-label="Переключатель режима отображения">
+            <button class="view-btn active" data-view="mobile">📱 Мобильные</button>
+            <button class="view-btn" data-view="desktop">🖥 ПК</button>
+        </div>
+        
+        <p class="app-selector-title">Выберите удобное для вас приложение</p>
+        <div class="app-selector">
+            <button class="app-tab active" data-target-app="happ">
+                <img src="/static/happ.ico" alt="Happ" class="tab-icon">
+                <span>Happ</span>
+            </button>
+            <button class="app-tab" data-target-app="v2raytun">
+                <img src="/static/v2.ico" alt="V2RayTun" class="tab-icon">
+                <span>V2RayTun</span>
+            </button>
+        </div>
+        
+        <div class="steps">
+            <div class="step">
+                <div class="step-number">1</div>
+                <div class="step-content">
+                    <h2>Скачайте приложение</h2>
+                    <div class="notice warning">
+                        <span class="icon">⚠️</span>
+                        <span>
+                            После установки приложения обязательно выполните <b>Шаг 2</b> — добавьте подписку, чтобы профиль появился в приложении.
+                        </span>
+                    </div>
+
+                    <div class="app-specific-content active" data-app="happ">
+                        <div class="mobile-apps">
+                            <p class="apps-section-title">Happ для мобильных устройств</p>
+                            <div class="app-buttons">
+                                <a href="{{ link_ios }}" class="button" target="_blank"><img src="/static/app.png" alt="App Store" class="btn-icon"><span>iOS Happ (RU)</span></a>
+                                <a href="{{ link_ios_global }}" class="button" target="_blank"><img src="/static/app.png" alt="App Store" class="btn-icon"><span>iOS Happ (EN)</span></a>
+                                <a href="{{ link_android }}" class="button" target="_blank"><img src="/static/play.png" alt="Google Play" class="btn-icon"><span>Android Happ</span></a>
+                                <a href="{{ link_android_apk }}" class="button github-button" target="_blank"><img src="/static/github.png" alt="GitHub" class="btn-icon"><span>(APK) Happ</span></a>
+                            </div>
+                        </div>
+                        <div class="pc-apps">
+                            <p class="apps-section-title">Happ для компьютера</p>
+                            <div class="app-buttons pc-app-buttons">
+                                <a href="{{ link_windows }}" class="button" target="_blank"><img src="/static/windows.png" alt="Windows" class="btn-icon"><span>Windows</span></a>
+                                <a href="{{ link_mac }}" class="button" target="_blank"><img src="/static/macos.png" alt="macOS" class="btn-icon"><span>macOS</span></a>
+                                <a href="{{ link_linux }}" class="button" target="_blank"><img src="/static/linux.png" alt="Linux" class="btn-icon"><span>Linux</span></a>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="app-specific-content" data-app="v2raytun">
+                        <div class="mobile-apps">
+                            <p class="apps-section-title">V2RayTun для мобильных устройств</p>
+                            <div class="app-buttons">
+                                <a href="{{ link_v2raytun_ios }}" class="button" target="_blank"><img src="/static/app.png" alt="App Store" class="btn-icon"><span>iOS V2RayTun</span></a>
+                                <a href="{{ link_v2raytun_android }}" class="button" target="_blank"><img src="/static/play.png" alt="Google Play" class="btn-icon"><span>Android V2RayTun</span></a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="step">
+                <div class="step-number">2</div>
+                <div class="step-content">
+                    <h2>Добавьте подписку</h2>
+                    <p>Нажмите на кнопку для авто-настройки или отсканируйте QR-код через камеру в приложении.</p>
+                    <!-- ИЗМЕНЕНО: убран onclick, добавлен target="_blank" -->
+                    <div class="app-specific-content active" data-app="happ"><a href="{{ auto_add_link }}" class="button-cta" target="_blank"><span class="icon">🚀</span><span>Авто-настройка Happ</span></a></div>
+                    <div class="app-specific-content" data-app="v2raytun"><a href="{{ v2raytun_auto_add_link }}" class="button-cta" target="_blank"><span class="icon">⚡</span><span>Авто-настройка V2RayTun</span></a></div>
+                    <button id="toggle-qr-btn" class="button" style="margin-top: 0.5rem;">📷 Показать QR‑код</button>
+                    <div id="qr-container" class="visual-block hidden"><div class="qr-code-wrapper"><img src="{{ qr_code_data }}" alt="QR-код для добавления подписки"></div><p style="font-size: 0.9em; color: var(--text-secondary); margin-top: 1rem;">QR-код универсален для всех приложений</p></div>
+                </div>
+            </div>
+
+            <div class="step">
+                <div class="step-number">3</div>
+                <div class="step-content">
+                     <h2>Запасной вариант</h2>
+                    <p>Если автоматическая настройка не сработала, скопируйте эту универсальную ссылку-ключ.</p>
+                    <a id="copy-btn" onclick="copyToClipboard('{{ link }}', this)" class="button copy-button"><span class="icon-copy">📋</span><span class="text-copy">Скопировать ссылку</span><span class="icon-check" style="display:none;">✅</span><span class="text-copied" style="display:none;">Скопировано!</span></a>
+                    <p style="margin-top: 1.5rem;">Затем откройте приложение, нажмите «+» и выберите «Импорт из буфера обмена» (Import from Clipboard).</p>
+                </div>
+            </div>
+
+            {% if raw_vless_link %}
+            <div class="step">
+                <div class="step-number">4</div>
+                <div class="step-content">
+                    <h2>Для роутера и ручной настройки</h2>
+                    <p>Используйте эту ссылку VLESS для настройки OpenWRT, Keenetic или других систем, не поддерживающих импорт по ссылке-подписке.</p>
+                    <a id="copy-raw-btn" onclick="copyToClipboard('{{ raw_vless_link }}', this)" class="button copy-button"><span class="icon-copy">🛠️</span><span class="text-copy">Скопировать ключ VLESS</span><span class="icon-check" style="display:none;">✅</span><span class="text-copied" style="display:none;">Ключ скопирован!</span></a>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+
+        {% if support_link %}<div class="support-button-container"><a href="{{ support_link }}" class="button" target="_blank">💬 <span style="margin-right: auto; padding-left: 1rem;">Поддержка</span></a></div>{% endif %}
+    </div>
+
+    <!-- УДАЛЕНО: Модальное окно app-missing-modal больше не нужно -->
+    
+    <div class="redirect-overlay" id="redirect-notice-overlay">
+        <div class="redirect-content">
+            <div class="icon">⏳</div>
+            <h2>Минутку...</h2>
+            <p><b>Не забудьте после установки вернуться на эту страницу и выполнить Шаг 2 — добавить подписку.</b></p>
+            <p class="countdown">Перенаправление через <span id="countdown-timer" class="countdown-timer">4</span></p>
+        </div>
+    </div>
+
+    <script>
+        // Старый скрипт без изменений
+        function copyToClipboard(text, buttonElement) { if (buttonElement.classList.contains('copied')) { return; } navigator.clipboard.writeText(text).then(() => { const originalText = buttonElement.querySelector('.text-copy'); const copiedText = buttonElement.querySelector('.text-copied'); const originalIcon = buttonElement.querySelector('.icon-copy'); const copiedIcon = buttonElement.querySelector('.icon-check'); originalText.style.display = 'none'; copiedText.style.display = 'inline-block'; originalIcon.style.display = 'none'; copiedIcon.style.display = 'inline-block'; buttonElement.classList.add('copied'); setTimeout(() => { originalText.style.display = 'inline-block'; copiedText.style.display = 'none'; originalIcon.style.display = 'inline-block'; copiedIcon.style.display = 'none'; buttonElement.classList.remove('copied'); }, 2500); }, () => { alert('Ошибка копирования. Пожалуйста, скопируйте ссылку вручную.'); }); }
+        
+        // УДАЛЕНО: Логика для старого модального окна app-missing
+        
+        const redirectOverlay = document.getElementById('redirect-notice-overlay');
+        const countdownTimerEl = document.getElementById('countdown-timer');
+        let countdownInterval;
+        function showRedirectNotice(url) { let secondsLeft = 4; countdownTimerEl.textContent = secondsLeft; redirectOverlay.classList.add('visible'); if (countdownInterval) { clearInterval(countdownInterval); } countdownInterval = setInterval(() => { secondsLeft--; countdownTimerEl.textContent = secondsLeft; if (secondsLeft <= 0) { clearInterval(countdownInterval); redirectOverlay.classList.remove('visible'); window.location.href = url; } }, 1000); }
+        window.addEventListener('pageshow', function(event) { if (event.persisted && redirectOverlay.classList.contains('visible')) { clearInterval(countdownInterval); redirectOverlay.classList.remove('visible'); } });
+
+        document.addEventListener('DOMContentLoaded', () => {
+            // --- ДОБАВЛЕНО: Инициализация Telegram Web App ---
+            try {
+                let tg = window.Telegram.WebApp;
+                tg.ready();
+                tg.expand();
+                
+                // Устанавливаем цвета для UI Telegram, чтобы они соответствовали теме
+                tg.setBackgroundColor('#1e222a'); // Цвет фона из :root
+                tg.setHeaderColor('bg_color'); // Заголовок будет того же цвета, что и фон
+            } catch (e) {
+                console.error("Telegram WebApp script not found or failed to initialize.", e);
+            }
+            // ---------------------------------------------
+            
+            const tabs = document.querySelectorAll('.app-tab');
+            const contentPanels = document.querySelectorAll('.app-specific-content');
+            
+            const switchTab = (targetApp) => {
+                tabs.forEach(t => t.classList.remove('active'));
+                contentPanels.forEach(panel => panel.classList.remove('active'));
+                
+                const activeTabs = document.querySelectorAll(`.app-tab[data-target-app="${targetApp}"]`);
+                activeTabs.forEach(tab => tab.classList.add('active'));
+
+                const panelsToShow = document.querySelectorAll(`.app-specific-content[data-app="${targetApp}"]`);
+                panelsToShow.forEach(panel => panel.classList.add('active'));
+            };
+
+            tabs.forEach(tab => {
+                tab.addEventListener('click', () => {
+                    const targetApp = tab.dataset.targetApp;
+                    switchTab(targetApp);
+                });
+            });
+
+            const viewButtons = document.querySelectorAll('.view-btn');
+            const applyViewMode = (mode) => {
+                document.body.classList.remove('force-mobile', 'force-desktop');
+                if (mode === 'desktop') {
+                    document.body.classList.add('force-desktop');
+                    switchTab('happ');
+                } else {
+                    document.body.classList.add('force-mobile');
+                    switchTab('happ');
+                }
+                viewButtons.forEach(btn => btn.classList.toggle('active', btn.dataset.view === mode));
+            };
+
+            let initialMode = localStorage.getItem('viewMode') || (window.innerWidth >= 768 ? 'desktop' : 'mobile');
+            applyViewMode(initialMode);
+
+            viewButtons.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const mode = btn.dataset.view;
+                    localStorage.setItem('viewMode', mode);
+                    applyViewMode(mode);
+                });
+            });
+            
+            const toggleBtn = document.getElementById('toggle-qr-btn');
+            const qrBox = document.getElementById('qr-container');
+            if (toggleBtn && qrBox) {
+                toggleBtn.addEventListener('click', () => {
+                    const isHidden = qrBox.classList.contains('hidden');
+                    if (isHidden) {
+                        qrBox.classList.remove('hidden');
+                        toggleBtn.textContent = '🙈 Скрыть QR‑код';
+                    } else {
+                        qrBox.classList.add('hidden');
+                        toggleBtn.textContent = '📷 Показать QR‑код';
+                    }
+                });
+            }
+        });
+    </script>
+</body>
+</html>

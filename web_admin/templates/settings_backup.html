@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block title %}Настройки бэкапа{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <div class="row justify-content-center">
+    <div class="col-12 col-md-8 col-lg-6">
+      <h2 class="mb-4 text-center">Настройки бэкапа базы данных</h2>
+      <form method="post" class="mb-4">
+        <div class="mb-3">
+          <label for="admin_telegram_id" class="form-label">Telegram ID администратора для отправки бэкапа</label>
+          <input type="text" class="form-control" id="admin_telegram_id" name="admin_telegram_id" value="{{ backup.admin_telegram_id or '' }}" required autocomplete="off">
+        </div>
+        <div class="mb-3">
+          <label for="schedule" class="form-label">Время автоматического бэкапа по Московскому времени (например, 03:00)</label>
+          <input type="text" class="form-control" id="schedule" name="schedule" value="{{ backup.schedule or '' }}" required autocomplete="off">
+          <div class="form-text">Формат: ЧЧ:ММ (24ч)</div>
+        </div>
+        <div class="mb-3 p-3 border rounded d-flex justify-content-between align-items-center">
+            <div>
+                <strong>Автоматический бэкап</strong>
+                <div class="form-text mt-0">
+                    Статус: 
+                    <span id="backup-status-badge" class="badge {% if backup.enabled %}bg-success{% else %}bg-danger{% endif %}">
+                        {% if backup.enabled %}Включен{% else %}Выключен{% endif %}
+                    </span>
+                </div>
+            </div>
+            <div class="form-check form-switch">
+                <input class="form-check-input" type="checkbox" role="switch" id="enabled" name="enabled" style="font-size: 1.75rem;" {% if backup.enabled %}checked{% endif %}>
+            </div>
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Последний бэкап:</label>
+          <div>{{ backup.last_backup or '—' }}</div>
+        </div>
+        <div class="d-grid gap-2">
+          <button type="submit" class="btn btn-primary btn-lg">Сохранить</button>
+          <a href="{{ url_for('admin.settings_general') }}" class="btn btn-secondary btn-lg">Назад к основным</a>
+        </div>
+      </form>
+      <hr>
+      <form method="post" action="{{ url_for('admin.manual_backup') }}">
+        <div class="d-grid gap-2">
+          <button type="submit" class="btn btn-warning btn-lg">Сделать бэкап БД сейчас</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<style>
+/* Улучшаем внешний вид переключателя */
+.form-check-input[type="checkbox"].form-check-input {
+    cursor: pointer;
+    /* Добавляем плавный переход для всех анимируемых свойств */
+    transition: background-color .2s ease-in-out, border-color .2s ease-in-out, box-shadow .2s ease-in-out, background-position .2s ease-in-out;
+}
+
+/* Убираем стандартную синюю рамку при фокусе и делаем ее серой */
+.form-check-input[type="checkbox"].form-check-input:focus {
+    border-color: #ced4da;
+    box-shadow: 0 0 0 0.25rem rgba(108, 117, 125, 0.5);
+}
+
+/* Для включенного состояния делаем рамку при фокусе зеленой */
+.form-check-input[type="checkbox"].form-check-input:checked:focus {
+    border-color: #198754;
+    box-shadow: 0 0 0 0.25rem rgba(25, 135, 84, 0.5);
+}
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const toggleSwitch = document.getElementById('enabled');
+    const statusBadge = document.getElementById('backup-status-badge');
+
+    if (toggleSwitch && statusBadge) {
+        toggleSwitch.addEventListener('change', function() {
+            if (this.checked) {
+                statusBadge.textContent = 'Включен';
+                statusBadge.classList.remove('bg-danger');
+                statusBadge.classList.add('bg-success');
+            } else {
+                statusBadge.textContent = 'Выключен';
+                statusBadge.classList.remove('bg-success');
+                statusBadge.classList.add('bg-danger');
+            }
+        });
+    }
+});
+</script>
+
+{% endblock %} 

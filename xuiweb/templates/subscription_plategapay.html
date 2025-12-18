@@ -1,0 +1,1699 @@
+<!DOCTYPE html>
+<html lang="ru" class="theme-light">
+<head>
+    <meta charset="UTF-8">
+    <!-- ИЗМЕНЕНО: Добавлен viewport-fit=cover для корректной работы в fullscreen -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>{{ project_name }} - Подписка</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Oswald:wght@700&display=swap');
+
+        /* --- Основная тема в стиле Apple iOS --- */
+        :root, .theme-light {
+            --bg-color: #F2F2F7;
+            --card-bg: #FFFFFF;
+            --accent-color: #007AFF;
+            --green-color: #34C759;
+            --text-primary: #000000;
+            --text-secondary: #636366;
+            --separator-color: #C6C6C8;
+            --control-bg: #E5E5EA;
+            --tab-bar-bg: rgba(248, 249, 250, 0.85);
+            --modal-overlay: rgba(0,0,0,0.4);
+            
+            /* Система теней */
+            --shadow-sm: 0 1px 2px rgba(0,0,0,0.05);
+            --shadow-md: 0 4px 6px rgba(0,0,0,0.07), 0 2px 4px rgba(0,0,0,0.06);
+            --shadow-lg: 0 10px 15px rgba(0,0,0,0.1), 0 4px 6px rgba(0,0,0,0.05);
+            --shadow-xl: 0 20px 25px rgba(0,0,0,0.1), 0 10px 10px rgba(0,0,0,0.04);
+            
+            /* Easing функции */
+            --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+            --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+            --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .theme-dark {
+            --bg-color: #000000;
+            --card-bg: #1C1C1E;
+            --accent-color: #0A84FF;
+            --green-color: #30D158;
+            --text-primary: #FFFFFF;
+            --text-secondary: #98989D;
+            --separator-color: #38383A;
+            --control-bg: #2C2C2E;
+            --tab-bar-bg: rgba(28, 28, 30, 0.85);
+            --modal-overlay: rgba(0,0,0,0.6);
+            
+            /* Система теней для темной темы */
+            --shadow-sm: 0 1px 2px rgba(0,0,0,0.3);
+            --shadow-md: 0 4px 6px rgba(0,0,0,0.4), 0 2px 4px rgba(0,0,0,0.3);
+            --shadow-lg: 0 10px 15px rgba(0,0,0,0.5), 0 4px 6px rgba(0,0,0,0.4);
+            --shadow-xl: 0 20px 25px rgba(0,0,0,0.6), 0 10px 10px rgba(0,0,0,0.5);
+        }
+
+        *, *::before, *::after { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            margin: 0;
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            overscroll-behavior-y: none;
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 520px;
+            margin: 0 auto;
+            /* ИЗМЕНЕНО: Добавлен безопасный отступ сверху для режима fullscreen */
+            padding: calc(1.5rem + env(safe-area-inset-top)) 0.8rem calc(65px + 1.5rem) 0.8rem;
+        }
+
+        h1 {
+            font-size: clamp(1.75rem, 8vw, 2rem);
+            font-weight: 700;
+            margin: 0 0 1.5rem 0.5rem;
+        }
+
+        h2 { font-size: 0.85rem; font-weight: 500; color: var(--text-secondary); text-transform: uppercase; margin: 2rem 0 0.5rem 1rem; }
+        h2:first-of-type { margin-top: 1.5rem; }
+
+        /* --- Карточка с основной информацией --- */
+        .info-card {
+            background: var(--card-bg);
+            border-radius: 14px;
+            padding: 1rem;
+            box-shadow: var(--shadow-lg);
+            border: 1px solid rgba(0,0,0,0.05);
+            transition: transform 0.2s var(--ease-out), box-shadow 0.2s var(--ease-out);
+        }
+        
+        .info-card:hover {
+            transform: translateY(-1px);
+            box-shadow: var(--shadow-xl);
+        }
+        .card-header { display: flex; justify-content: space-between; align-items: center; padding-bottom: 0.75rem; margin-bottom: 0.75rem; border-bottom: 1px solid var(--separator-color); }
+        
+        .card-header .project-name {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            font-size: 1.5rem;
+            font-weight: 400;
+            color: var(--text-primary);
+            letter-spacing: -0.01em;
+            line-height: 1.3;
+        }
+        .status-badge { font-size: 0.72rem; padding: 0.22em 0.6em; border-radius: 99px; font-weight: 600; }
+        
+        .status-badge.active {
+            background: linear-gradient(135deg, #34C759 0%, #30D158 100%);
+            color: white;
+            box-shadow: 
+                0 0 20px rgba(52, 199, 89, 0.4),
+                0 0 40px rgba(52, 199, 89, 0.2),
+                0 2px 8px rgba(52, 199, 89, 0.3);
+        }
+        .status-badge.expired { background-color: #FFF0F0; color: #D92D20; }
+        .theme-dark .status-badge.expired { background-color: #3A1F1F; color: #FF453A; }
+        
+        /* Переключатель темы - новый анимированный */
+        .theme-toggle {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .theme-switcher-grid {
+            display: grid;
+            grid-template-columns: repeat(54, 1px);
+            grid-template-rows: repeat(24, 1px);
+            gap: 0;
+            position: relative;
+            background-color: #0dbdf6;
+            border-radius: 49px;
+            border: 1px solid var(--text-primary);
+            cursor: pointer;
+            transition: background-color 0.8s ease, border-color 0.8s ease;
+            appearance: none;
+            padding: 0;
+            width: 54px;
+            height: 24px;
+            flex-shrink: 0;
+            margin: 0;
+            outline: none;
+            box-shadow: none;
+        }
+        
+        .theme-switcher-grid:focus {
+            outline: none;
+            box-shadow: none;
+        }
+        
+        .theme-switcher-grid:active {
+            transform: scale(0.95);
+        }
+        
+        .theme-switcher-grid.night-theme {
+            background-color: #272a30;
+            border-color: var(--text-primary);
+        }
+        
+        .sun {
+            background-color: #fabc1c;
+            grid-column: 3 / 23;
+            grid-row: 2 / 22;
+            border-radius: 50%;
+            transition: grid-column 0.8s ease, background-color 0.8s ease;
+            height: 20px;
+            width: 20px;
+            align-self: center;
+            justify-self: center;
+        }
+        
+        .theme-switcher-grid.night-theme .sun {
+            grid-column: 33 / 53;
+            grid-row: 2 / 22;
+            background-color: #fffdf2;
+            align-self: center;
+            justify-self: center;
+        }
+        
+        .moon-overlay {
+            position: absolute;
+            border-radius: 50%;
+            transition: left 0.8s ease, background-color 0.8s ease, top 0.8s ease;
+            z-index: 1;
+            background-color: #0dbdf6;
+            display: none;
+        }
+        
+        .theme-switcher-grid.night-theme .moon-overlay {
+            display: block;
+            left: calc(28 / 54 * 100%);
+            top: 50%;
+            width: 18px;
+            height: 18px;
+            background-color: #272a30;
+            transform: translateY(-50%);
+        }
+        
+        .cloud-ball {
+            background-color: #fffdf2;
+            border-radius: 50%;
+            width: 9px;
+            height: 9px;
+            position: absolute;
+            transition: all 0.8s ease;
+            z-index: 2;
+        }
+        
+        #ball1 {
+            top: calc((8 / 24) * 100%);
+            left: calc((12 / 54) * 100%);
+        }
+        
+        #ball2 {
+            top: calc((8 / 24) * 100%);
+            left: calc((17 / 54) * 100%);
+        }
+        
+        #ball3 {
+            top: calc((8 / 24) * 100%);
+            left: calc((22 / 54) * 100%);
+        }
+        
+        #ball4 {
+            top: calc((6 / 24) * 100%);
+            left: calc((17 / 54) * 100%);
+        }
+        
+        .theme-switcher-grid.night-theme #ball1 {
+            top: calc((16 / 24) * 100%);
+            left: calc((16 / 54) * 100%);
+            width: 2px;
+            height: 2px;
+        }
+        
+        .theme-switcher-grid.night-theme #ball2 {
+            top: calc((3 / 24) * 100%);
+            left: calc((22 / 54) * 100%);
+            width: 2px;
+            height: 2px;
+        }
+        
+        .theme-switcher-grid.night-theme #ball3 {
+            top: calc((10 / 24) * 100%);
+            left: calc((29 / 54) * 100%);
+            width: 2px;
+            height: 2px;
+        }
+        
+        .theme-switcher-grid.night-theme #ball4 {
+            top: calc((5 / 24) * 100%);
+            left: calc((34 / 54) * 100%);
+            width: 2px;
+            height: 2px;
+        }
+        
+        .star {
+            background-color: #fffdf2;
+            width: 1px;
+            height: 1px;
+            position: absolute;
+            opacity: 0;
+            transition: opacity 0.8s ease;
+        }
+        
+        #star1 {
+            top: calc((7 / 24) * 100%);
+            left: calc((10 / 54) * 100%);
+            border-radius: 50%;
+        }
+        
+        #star2 {
+            top: calc((9 / 24) * 100%);
+            left: calc((16 / 54) * 100%);
+            border-radius: 50%;
+        }
+        
+        #star3 {
+            top: calc((13 / 24) * 100%);
+            left: calc((23 / 54) * 100%);
+            border-radius: 50%;
+        }
+        
+        #star4 {
+            top: calc((18 / 24) * 100%);
+            left: calc((29 / 54) * 100%);
+            border-radius: 50%;
+        }
+        
+        .theme-switcher-grid.night-theme #star1,
+        .theme-switcher-grid.night-theme #star2,
+        .theme-switcher-grid.night-theme #star3,
+        .theme-switcher-grid.night-theme #star4 {
+            opacity: 1;
+        }
+        
+        .card-details { 
+            display: grid; 
+            grid-template-columns: 1fr 1fr; 
+            gap: 0.8rem; 
+            position: relative;
+        }
+        .detail-item { display: flex; align-items: center; gap: 0.5rem; }
+        /* Лёгкая подцветка блока с информацией о пользователе */
+        .info-card .card-details {
+            background: linear-gradient(
+                135deg,
+                rgba(0, 122, 255, 0.08) 0%,
+                rgba(0, 122, 255, 0.02) 50%,
+                rgba(0, 122, 255, 0.00) 100%
+            );
+            border: 1px solid rgba(0,122,255,0.10);
+            border-radius: 12px;
+            padding: 0.75rem;
+            margin-top: 0.25rem;
+        }
+        
+        /* Кнопка обновления в правом нижнем углу */
+        .refresh-button {
+            position: absolute;
+            bottom: 0.5rem;
+            right: 0.5rem;
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            border: none;
+            background: rgba(0, 122, 255, 0.1);
+            color: var(--accent-color);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s var(--ease-out);
+            z-index: 10;
+            font-size: 1rem;
+        }
+        
+        .refresh-button:hover {
+            background: rgba(0, 122, 255, 0.15);
+            transform: scale(1.05);
+        }
+        
+        .refresh-button:active {
+            transform: scale(0.95);
+            background: rgba(0, 122, 255, 0.2);
+        }
+        
+        .refresh-button.loading {
+            pointer-events: none;
+        }
+        
+        .refresh-button.loading svg {
+            animation: spin 0.6s linear infinite;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        .theme-dark .refresh-button {
+            background: rgba(10, 132, 255, 0.15);
+        }
+        
+        .theme-dark .refresh-button:hover {
+            background: rgba(10, 132, 255, 0.25);
+        }
+        .theme-dark .info-card .card-details {
+            background: linear-gradient(
+                135deg,
+                rgba(10, 132, 255, 0.2) 0%,
+                rgba(10, 132, 255, 0.08) 50%,
+                rgba(10, 132, 255, 0.02) 100%
+            );
+            border: 1px solid rgba(10,132,255,0.20);
+        }
+        
+        .detail-emoji { font-size: 1.2rem; width: 1.25rem; text-align: center; }
+        .detail-info { display: flex; flex-direction: column; gap: 0.2rem; }
+        .detail-label { font-size: 0.7rem; color: var(--text-secondary); }
+        .detail-value { 
+            font-size: 0.85rem; 
+            font-weight: 600; 
+            overflow-wrap: break-word;
+            transition: opacity 0.2s var(--ease-out);
+        }
+
+        /* --- Группа списков (стиль настроек iOS) --- */
+        .list-group, .features-box {
+            background-color: var(--card-bg);
+            border-radius: 12px;
+            margin: 0;
+            padding: 0;
+            box-shadow: var(--shadow-md);
+            overflow: hidden; 
+        }
+        .list-item {
+            display: flex;
+            align-items: center;
+            padding: 0.8rem 1rem;
+            text-decoration: none;
+            color: var(--text-primary);
+            position: relative;
+            cursor: pointer;
+            border-radius: 10px;
+            margin: 0 0.25rem;
+            transition: all 0.2s var(--ease-out);
+        }
+        .list-item:hover {
+            transform: translateY(-1px);
+            box-shadow: var(--shadow-md);
+        }
+        .list-item:active {
+            transform: scale(0.98);
+            background-color: var(--control-bg);
+        }
+        .list-item:not(:last-child)::after { 
+            content: ''; 
+            position: absolute; 
+            bottom: 0; 
+            left: 3.25rem; 
+            right: 0; 
+            height: 0.5px; 
+            opacity: 0.5;
+            background: linear-gradient(
+                to right,
+                transparent 0%,
+                var(--separator-color) 20%,
+                var(--separator-color) 80%,
+                transparent 100%
+            );
+        }
+        
+        /* Стиль для кнопки "Выбрать тариф" внутри карточки */
+        .card-details .list-item:hover {
+            background-color: var(--control-bg);
+        }
+        
+        .list-item .icon {
+            width: 1.5rem;
+            height: 1.5rem;
+            margin-right: 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+        }
+        .list-item .text { font-weight: 500; flex: 1; }
+        .list-item .right-content { margin-left: auto; display: flex; align-items: center; gap: 0.75rem; }
+        .list-item .chevron { color: var(--separator-color); }
+
+        .action-list-group .list-item { padding: 0.85rem 1rem; }
+        .action-list-group .text { font-size: 0.95rem; font-weight: 600; }
+        
+        .copy-button.copied .text {
+            color: var(--accent-color);
+            font-weight: 700;
+        }
+        
+        /* Стили списка серверов */
+        .server-item { display: flex; align-items: center; justify-content: space-between; padding: 0.9rem 1rem; font-size: 0.95rem; font-weight: 500; position: relative; }
+        .server-item:not(:last-child)::after { content: ''; position: absolute; bottom: 0; left: 1rem; right: 0; height: 1px; background-color: var(--separator-color); transform: scaleY(0.5); }
+        .server-status { display: flex; align-items: center; gap: 0.5rem; font-weight: 600; font-size: 0.85rem; color: var(--green-color); }
+        .server-status::before { content: ''; display: block; width: 8px; height: 8px; border-radius: 50%; background-color: var(--green-color); box-shadow: 0 0 5px var(--green-color); }
+        .server-item.expired { color: var(--text-secondary); text-decoration: line-through; }
+
+        /* --- Блок с доп. возможностями --- */
+        .feature-item { display: flex; align-items: center; padding: 0.8rem 1rem; position: relative; font-size: 0.95rem; font-weight: 500; }
+        .feature-item[data-modal-target] { cursor: pointer; transition: background-color 0.2s ease; }
+        .feature-item:active { background-color: var(--control-bg); }
+        .feature-item .feature-icon { width: 28px; height: 28px; margin-right: 1rem; flex-shrink: 0; }
+        .feature-item .chevron { margin-left: auto; color: var(--separator-color); font-size: 1.25rem; }
+        .feature-item:not(:last-child)::after { content: ''; position: absolute; bottom: 0; left: calc(28px + 1rem); right: 0; height: 1px; background-color: var(--separator-color); transform: scaleY(0.5); }
+		
+        /* --- Нижняя панель навигации --- */
+        .tab-bar { position: fixed; bottom: 0; left: 0; right: 0; height: calc(65px + env(safe-area-inset-bottom)); background: var(--tab-bar-bg); backdrop-filter: blur(10px); border-top: 1px solid var(--separator-color); display: flex; justify-content: space-around; padding-bottom: env(safe-area-inset-bottom); z-index: 100; box-shadow: 0 -2px 10px rgba(0,0,0,0.05); }
+        .theme-dark .tab-bar { box-shadow: 0 -2px 10px rgba(0,0,0,0.3); }
+        .tab-item { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; border: none; background: transparent; cursor: pointer; color: var(--text-secondary); padding-top: 0.5rem; transition: color 0.2s ease, transform 0.1s ease; }
+        .tab-item:active { transform: scale(0.95); }
+        .tab-item .icon { width: 1.75rem; height: 1.75rem; margin-bottom: 2px; }
+        .tab-item .label { font-size: 0.65rem; font-weight: 500; }
+        .tab-item.active { color: var(--accent-color); }
+        .app-view { display: none; }
+        .app-view.active { display: block; }
+
+        /* --- Модальное окно (шторка) --- */
+        .modal-sheet-overlay { 
+            position: fixed; 
+            top: 0; 
+            left: 0; 
+            right: 0; 
+            bottom: 0; 
+            background: var(--modal-overlay); 
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            display: flex; 
+            justify-content: center; 
+            align-items: flex-end; 
+            z-index: 1000; 
+            opacity: 0; 
+            visibility: hidden; 
+            transition: opacity 0.3s var(--ease-out); 
+        }
+        .modal-sheet-overlay.active { opacity: 1; visibility: visible; }
+        .modal-sheet { 
+            background: var(--bg-color); 
+            width: 100%; 
+            max-width: 520px; 
+            max-height: 90vh; 
+            padding: 0.75rem 1rem calc(1.5rem + env(safe-area-inset-bottom)); 
+            border-radius: 16px 16px 0 0; 
+            transform: translateY(100%); 
+            transition: transform 0.3s var(--ease-spring); 
+            display: flex; 
+            flex-direction: column; 
+            box-shadow: var(--shadow-xl); 
+        }
+        .modal-sheet-overlay.active .modal-sheet { transform: translateY(0); }
+        .modal-sheet-overlay.dragging .modal-sheet { transition: none; }
+        .modal-header { text-align: center; padding-bottom: 0.5rem; position: relative; }
+        .modal-header .drag-handle { width: 36px; height: 5px; background-color: var(--separator-color); border-radius: 2.5px; margin: 0 auto 0.75rem; }
+        .modal-header h3 { margin: 0; font-size: 1.1rem; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 0.5rem; }
+        .modal-header h3 img, .modal-header h3 .icon { height: 1.5rem; width: 1.5rem; }
+        .modal-body { overflow-y: auto; flex: 1; }
+        .step-panel { display: none; }
+        .step-panel.active { display: block; }
+        
+        .segmented-control { display: flex; background-color: var(--control-bg); border-radius: 9px; padding: 3px; margin: 1rem 0; }
+        .segmented-control button { flex: 1; border: none; background: transparent; padding: 0.5rem; border-radius: 7px; font-weight: 600; font-size: 0.85rem; cursor: pointer; color: var(--text-primary); transition: all 0.2s ease-in-out; display: flex; align-items: center; justify-content: center; gap: 0.5rem; }
+        .segmented-control button.active { background: var(--card-bg); box-shadow: 0 1px 4px rgba(0,0,0,0.1); }
+        .segmented-control .app-icon { height: 1rem; width: 1rem; }
+        .app-content-panel { display: none; }
+        .app-content-panel.active { display: block; }
+
+        .modal-footer { margin-top: 1.5rem; display: flex; justify-content: space-between; align-items: center; }
+        .btn-step { background: transparent; border: none; font-weight: 600; padding: 0.75rem 1rem; border-radius: 12px; cursor: pointer; color: var(--accent-color); font-size: 1rem; transition: background-color 0.2s ease, color 0.2s ease; }
+        .btn-step.next { background-color: var(--accent-color); color: white; }
+        .btn-step:disabled { color: var(--separator-color); background-color: transparent; }
+
+        /* --- Стили для модальных окон с фичами --- */
+        .feature-description p, .modal-body p { color: var(--text-secondary); line-height: 1.5; margin: 0 0 1rem 0; }
+        .btn-cta { display: flex; align-items: center; justify-content: center; gap: 0.75rem; text-decoration: none; width: 100%; margin-top: 1.5rem; padding: 0.85rem 1rem; background-color: var(--accent-color); color: white; font-weight: 600; font-size: 1rem; border-radius: 12px; transition: background-color 0.2s ease, transform 0.1s ease; }
+        .btn-cta:active { transform: scale(0.98); background-color: #0056b3; }
+        .btn-cta svg { width: 1.25rem; height: 1.25rem; }
+        .guide-image { width: 100%; max-width: 300px; border-radius: 12px; border: 1px solid var(--separator-color); margin: 1rem auto; display: block; box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+        /* Меньше картинка в модалке "Установка на ПК" */
+        #pc-guide-modal .guide-image { max-width: 220px; }
+
+        .feature-server-list { margin: 1rem 0; background-color: var(--control-bg); border-radius: 12px; padding: 0.75rem 1rem; display: flex; flex-direction: column; gap: 0.5rem; align-items: center; }
+        .feature-server-list div { font-size: 1rem; font-weight: 500; }
+        
+        /* --- Модальное окно с предупреждением --- */
+        .modal-alert-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: var(--modal-overlay); display: flex; justify-content: center; align-items: center; z-index: 2000; opacity: 0; visibility: hidden; transition: opacity 0.3s ease; }
+        .modal-alert-overlay.active { opacity: 1; visibility: visible; }
+        .modal-alert-box { background: var(--card-bg); width: 90%; max-width: 320px; padding: 1.5rem; border-radius: 16px; text-align: center; transform: scale(0.95); transition: transform 0.3s cubic-bezier(0.32, 0.72, 0, 1); box-shadow: 0 5px 25px rgba(0,0,0,0.1); }
+        .modal-alert-overlay.active .modal-alert-box { transform: scale(1); }
+        .modal-alert-box h3 { margin: 0.75rem 0 0.5rem 0; font-size: 1.2rem; font-weight: 600; }
+        .modal-alert-box p { margin: 0 0 1.25rem 0; color: var(--text-secondary); font-size: 0.95rem; line-height: 1.4; }
+        .modal-alert-box small { color: var(--text-secondary); font-size: 0.8rem; margin-top: 0.5rem; display: block; }
+        .countdown-bar { width: 100%; height: 6px; background-color: var(--control-bg); border-radius: 3px; overflow: hidden; margin-bottom: 0.75rem; }
+        .countdown-progress { width: 100%; height: 100%; background-color: var(--accent-color); border-radius: 3px; }
+    
+        /* --- Стили для кнопок в списке тарифов --- */
+        .btn-pay-tariff {
+            background: linear-gradient(135deg, var(--accent-color) 0%, #0051D5 100%);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            padding: 0.6rem 1.2rem;
+            font-weight: 600;
+            font-size: 0.9rem;
+            cursor: pointer;
+            white-space: nowrap;
+            margin-left: 0.75rem;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.2s var(--ease-out);
+            box-shadow: 
+                0 4px 12px rgba(0, 122, 255, 0.3),
+                0 0 0 1px rgba(0, 122, 255, 0.1) inset;
+        }
+        .btn-pay-tariff::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.2);
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
+        }
+        .btn-pay-tariff:hover {
+            transform: translateY(-2px);
+            box-shadow: 
+                0 6px 16px rgba(0, 122, 255, 0.4),
+                0 0 0 1px rgba(0, 122, 255, 0.15) inset;
+        }
+        .btn-pay-tariff:active {
+            transform: translateY(0);
+            background: linear-gradient(135deg, #0051D5 0%, var(--accent-color) 100%);
+        }
+        .btn-pay-tariff:active::before {
+            width: 300px;
+            height: 300px;
+        }
+        
+        /* Стили для выбора метода оплаты */
+        .platega-method-item.active {
+            background-color: var(--control-bg);
+        }
+        .platega-method-item.active .text {
+            color: var(--accent-color);
+            font-weight: 600;
+        }
+        
+        /* Анимация появления элементов */
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        /* Улучшение отображения чисел */
+        .detail-value,
+        .tariff-price {
+            font-variant-numeric: tabular-nums;
+            font-feature-settings: "tnum";
+        }
+        
+        /* Анимация появления тарифов */
+        .tariff-item {
+            opacity: 0;
+            transform: translateY(10px);
+            animation: fadeInUp 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        
+        .tariff-item-0 { animation-delay: 0.05s; }
+        .tariff-item-1 { animation-delay: 0.1s; }
+        .tariff-item-2 { animation-delay: 0.15s; }
+        .tariff-item-3 { animation-delay: 0.2s; }
+        .tariff-item-4 { animation-delay: 0.25s; }
+        .tariff-item-5 { animation-delay: 0.3s; }
+        .tariff-item-6 { animation-delay: 0.35s; }
+        .tariff-item-7 { animation-delay: 0.4s; }
+        .tariff-item-8 { animation-delay: 0.45s; }
+        .tariff-item-9 { animation-delay: 0.5s; }
+
+        /* <!-- ИЗМЕНЕНИЕ ДЛЯ БРАУЗЕРА: 1. Добавляем CSS-правило для скрытия блока --> */
+        .env-browser #renewal-block {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <section id="view-subscription" class="app-view active">
+            <div class="info-card">
+                <div class="card-header">
+                    <!-- ИЗМЕНЕНО: Название проекта заменено на "Подписка" -->
+                    <span class="project-name">Подписка</span>
+                    <div class="theme-toggle">
+                        <button
+                            class="theme-switcher-grid"
+                            id="theme-switcher-grid"
+                            aria-label="Switch theme"
+                            title="Переключить тему"
+                        >
+                            <div class="sun" id="sun" aria-hidden="true"></div>
+                            <div class="moon-overlay" id="moon-overlay" aria-hidden="true"></div>
+                            <div class="cloud-ball cloud-ball-left" id="ball1" aria-hidden="true"></div>
+                            <div class="cloud-ball cloud-ball-middle" id="ball2" aria-hidden="true"></div>
+                            <div class="cloud-ball cloud-ball-right" id="ball3" aria-hidden="true"></div>
+                            <div class="cloud-ball cloud-ball-top" id="ball4" aria-hidden="true"></div>
+                            <div class="star" id="star1" aria-hidden="true"></div>
+                            <div class="star" id="star2" aria-hidden="true"></div>
+                            <div class="star" id="star3" aria-hidden="true"></div>
+                            <div class="star" id="star4" aria-hidden="true"></div>
+                        </button>
+                        {% if sub_details.sub_status %}<span class="status-badge {{ 'active' if sub_details.sub_status == 'Активна' else 'expired' }}">{{ sub_details.sub_status }}</span>{% endif %}
+                    </div>
+                </div>
+                <div class="card-details">
+                    <button class="refresh-button" id="refresh-subscription-btn" title="Обновить данные" aria-label="Обновить данные подписки">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M21.5 2v6h-6M2.5 22v-6h6M2 11.5a10 10 0 0 1 18.8-4.3M22 12.5a10 10 0 0 1-18.8 4.2"/>
+                        </svg>
+                    </button>
+                    <div class="detail-item"><div class="detail-emoji">👤</div><div class="detail-info"><span class="detail-label">Пользователь</span><span class="detail-value" id="detail-username">{{ sub_details.username or '—' }}</span></div></div>
+                    <div class="detail-item"><div class="detail-emoji">⏳</div><div class="detail-info"><span class="detail-label">Осталось</span><span class="detail-value" id="detail-time-left">{{ sub_details.time_left_str or '—' }}</span></div></div>
+                    <div class="detail-item"><div class="detail-emoji">🗓️</div><div class="detail-info"><span class="detail-label">Действует до</span><span class="detail-value" id="detail-end-date">{{ sub_details.end_date_msk_str or '—' }}</span></div></div>
+                    <div class="detail-item"><div class="detail-emoji">📱</div><div class="detail-info"><span class="detail-label">Лимит устройств</span><span class="detail-value" id="detail-limit-ip">{{ sub_details.limit_ip_display or '—' }}</span></div></div>
+                    
+                </div>
+              
+                {% if tariffs and tariffs|length > 0 %}
+                <div id="renewal-block" style="margin-top: 0.75rem; padding-top: 0.75rem; border-top: 1px solid var(--separator-color);">
+                    <div class="list-item" data-modal-target="renewal-modal" style="padding: 0.75rem 0.85rem; margin: 0; border-radius: 12px;">
+                        <div class="icon">💳</div>
+                        <span class="text" style="font-weight: 500;">Продлить подписку</span>
+                        <div class="right-content">
+                            <span class="chevron">&rsaquo;</span>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+
+            <h2>Уже есть V2RayTun или Happ?</h2>
+            <div class="list-group action-list-group">
+                <div class="list-item" id="add-subscription-btn">
+                     <div class="icon" style="display: flex; gap: 0.5rem; font-size: 0; margin-left: 0.25rem; width: auto;">
+                         <img src="/static/happ.ico" alt="Happ" style="width: 1.5rem; height: 1.5rem;">
+                         <img src="/static/v2.ico" alt="V2" style="width: 1.5rem; height: 1.5rem;">
+                    </div>
+                    <span class="text">Добавить подписку</span>
+                    <div class="right-content">
+                        <span class="chevron">&rsaquo;</span>
+                    </div>
+                </div>
+            </div>
+
+            <h2>Подключение VPN</h2>
+            <div class="list-group action-list-group">
+                <div class="list-item" data-modal-target="connection-guide-modal">
+                     <div class="icon">📱</div>
+                     <span class="text">Установка на Телефон</span>
+                     <div class="right-content"><span class="chevron">&rsaquo;</span></div>
+                </div>
+                <div class="list-item" data-modal-target="pc-guide-modal">
+                    <div class="icon">💻</div>
+                    <span class="text">Установка на ПК</span>
+                    <div class="right-content"><span class="chevron">&rsaquo;</span></div>
+                </div>
+                <div class="list-item" data-modal-target="tv-send-modal">
+                    <div class="icon">📺</div>
+                    <span class="text">Подключить на TV</span>
+                    <div class="right-content"><span class="chevron">&rsaquo;</span></div>
+                </div>
+                <div class="list-item" id="share-subscription-btn">
+                    <div class="icon">📲</div>
+                    <span class="text">Поделиться подпиской</span>
+                    <div class="right-content"><span class="chevron">&rsaquo;</span></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Вкладка: Серверы -->
+        <section id="view-servers" class="app-view">
+            {% if servers_with_config %}
+                <h2>Доступные серверы</h2>
+                <div class="list-group">
+                    {% for server in servers_with_config %}
+                        {% if '(Истекла)' in server %}
+                            <div class="server-item expired"><span>{{ server.replace(' (Истекла)', '') }}</span></div>
+                        {% else %}
+                            <div class="server-item"><span>{{ server }}</span><span class="server-status">ON</span></div>
+                        {% endif %}
+                    {% endfor %}
+                </div>
+            {% endif %}
+
+            <h2>Дополнительные возможности</h2>
+            <div class="features-box">
+                <div class="feature-item" data-modal-target="youtube-info-modal"><img src="https://img.icons8.com/color/48/youtube-play.png" alt="youtube" class="feature-icon"/><span>YouTube без рекламы</span><span class="chevron">&rsaquo;</span></div>
+                <div class="feature-item" data-modal-target="tiktok-info-modal"><img src="\static\icons8-tiktok-logo-144.png" alt="tiktok" class="feature-icon"/><span>Сервер для TikTok</span><span class="chevron">&rsaquo;</span></div>
+            </div>
+        </section>
+        
+        <!-- Вкладка: Помощь -->
+        <section id="view-help" class="app-view">
+            <h2>Ручная настройка</h2>
+            <div class="list-group">
+                <a href="#" onclick="copyToClipboard('{{ link }}', this); return false;" class="list-item copy-button">
+                    <div class="icon">🔗</div>
+                    <span class="text">Универсальная ссылка</span>
+                </a>
+                {% if raw_vless_link %}
+                <a href="#" onclick="copyToClipboard('{{ raw_vless_link }}', this); return false;" class="list-item copy-button">
+                    <div class="icon">🔑</div>
+                    <span class="text">Ключ VLESS (для роутера)</span>
+                </a>
+                {% endif %}
+            </div>
+            
+            <h2>Обратная связь</h2>
+            <div class="list-group">
+                <a href="{{ support_link }}" target="_blank" class="list-item">
+                    <div class="icon">💬</div>
+                    <span class="text">Связаться с поддержкой</span>
+                </a>
+            </div>
+        </section>
+    </div>
+
+    <!-- Нижняя панель навигации -->
+    <nav class="tab-bar">
+        <button class="tab-item active" data-target="view-subscription"><svg class="icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" /></svg><span class="label">Подписка</span></button>
+        <button class="tab-item" data-target="view-servers"><svg class="icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 21a9.004 9.004 0 008.716-6.747M12 21a9.004 9.004 0 01-8.716-6.747M12 21c2.485 0 4.5-4.03 4.5-9S14.485 3 12 3m0 18c-2.485 0-4.5-4.03-4.5-9S9.515 3 12 3m0 0a8.997 8.997 0 017.843 4.582M12 3a8.997 8.997 0 00-7.843 4.582m15.686 0A11.953 11.953 0 0112 10.5c-2.998 0-5.74-1.1-7.843-2.918m15.686 0A8.959 8.959 0 0121 12c0 .778-.099 1.533-.284 2.253m0 0A17.919 17.919 0 0112 16.5c-3.162 0-6.133-.815-8.716-2.247m0 0A9.015 9.015 0 013 12c0-1.605.42-3.113 1.157-4.418" /></svg><span class="label">Серверы</span></button>
+        <button class="tab-item" data-target="view-help"><svg class="icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M9.879 7.519c1.171-1.025 3.071-1.025 4.242 0 1.172 1.025 1.172 2.687 0 3.712-.203.179-.43.326-.67.442-.745.361-1.45.999-1.45 1.827v.75M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9 5.25h.008v.008H12v-.008z" /></svg><span class="label">Помощь</span></button>
+    </nav>
+
+    <!-- НОВОЕ: Модальное окно для продления подписки -->
+    <div class="modal-sheet-overlay" id="renewal-modal">
+        <div class="modal-sheet">
+            <div class="modal-header">
+                <div class="drag-handle"></div>
+                <h3><span class="icon">💳</span>Продление подписки</h3>
+            </div>
+            <div class="modal-body">
+                <div style="padding: 0.75rem 1rem; font-size: 0.85rem; color: var(--text-secondary); background: var(--control-bg); border-radius: 8px; margin-bottom: 1rem; text-align: center;">
+                    💬💁 После успешной оплаты вам придет сообщение о продлении в бот!
+                </div>
+                
+                <!-- Выбор метода оплаты Platega (если методов несколько) -->
+                {% if platega_methods and platega_methods|length > 1 %}
+                <div id="platega-method-selection" class="list-group">
+                    <div style="font-size: 0.9rem; font-weight: 600; margin-bottom: 0.75rem; padding: 0 0.5rem;">Выберите метод оплаты:</div>
+                    {% set method_names = {2: 'СБП QR', 10: 'Карты (RUB)', 11: 'Карточный эквайринг', 12: 'Международный эквайринг', 13: 'Криптовалюта'} %}
+                    {% for method_id in platega_methods %}
+                    <div class="list-item platega-method-item" data-method-id="{{ method_id }}" style="cursor: pointer;">
+                        <div class="icon">💳</div>
+                        <span class="text">{{ method_names.get(method_id, 'Метод ' + method_id|string) }}</span>
+                        <div class="right-content">
+                            <span class="chevron">&rsaquo;</span>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+                
+                <!-- Список тарифов -->
+                <div id="tariffs-list" class="list-group" {% if platega_methods and platega_methods|length > 1 %}style="display: none;"{% endif %}>
+                    {% if platega_methods and platega_methods|length > 1 %}
+                    <!-- Кнопка "Назад" для возврата к выбору метода (только если методов несколько) -->
+                    <div class="list-item" id="back-to-method-selection" style="cursor: pointer; display: none;">
+                        <div class="icon">⬅️</div>
+                        <span class="text">Назад к выбору метода</span>
+                    </div>
+                    {% endif %}
+                    {% for tariff in tariffs %}
+                    <div class="list-item tariff-item tariff-item-{{ loop.index0 }}">
+                        <div class="tariff-info" style="flex: 1;">
+                            <div style="font-weight: 600; font-size: 0.95rem; margin-bottom: 0.2rem;">{{ tariff.name }}</div>
+                            <div style="font-size: 0.85rem; color: var(--text-secondary);">
+                                {{ tariff.days }} дней
+                                {% if tariff.get('limit_ip') and tariff.limit_ip > 0 %}
+                                • {{ tariff.limit_ip }} устройств
+                                {% else %}
+                                • Без лимита
+                                {% endif %}
+                            </div>
+                            {% if tariff.get('description') and tariff.description.strip() %}
+                            <div style="font-size: 0.8rem; color: var(--text-secondary); margin-top: 0.3rem; opacity: 0.8;">
+                                {{ tariff.description.strip() }}
+                            </div>
+                            {% endif %}
+                        </div>
+                        <button class="btn-pay-tariff" data-tariff-id="{{ tariff.id }}" data-price="{{ tariff.price }}" data-currency="{{ tariff.currency }}" {% if platega_methods and platega_methods|length > 1 %}data-payment-method=""{% else %}data-payment-method="{{ platega_methods[0] if platega_methods and platega_methods|length == 1 else 2 }}"{% endif %}>
+                            {{ tariff.price }} {{ tariff.currency }}
+                        </button>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Модальное окно: Инструкция по подключению -->
+    <div class="modal-sheet-overlay" id="connection-guide-modal">
+        <div class="modal-sheet">
+            <div class="modal-header"><div class="drag-handle"></div><h3>Быстрое подключение</h3></div>
+            <div class="modal-body">
+                <div class="step-panel active" id="step-1">
+                    <h2>Шаг 1: Скачайте приложение</h2>
+                    <div class="segmented-control">
+                        <button class="active" data-app="happ"><img src="/static/happ.ico" alt="Happ" class="app-icon">Happ</button>
+                        <button data-app="v2raytun"><img src="/static/v2.ico" alt="V2RayTun" class="app-icon">V2RayTun</button>
+                    </div>
+                    <div class="app-content-panel active" data-app-content="happ">
+                        <div class="list-group">
+                            <a href="{{ link_ios }}" target="_blank" class="list-item"><div class="icon"><img src="/static/app.png" style="width:1.5rem"></div><span class="text">Happ (🇷🇺 RU) iPhone/Mac</span></a>
+                            <a href="{{ link_ios_global }}" target="_blank" class="list-item"><div class="icon"><img src="/static/app.png" style="width:1.5rem"></div><span class="text">Happ (🇪🇺 EN) iPhone/Mac</span></a>
+                            <a href="{{ link_android }}" target="_blank" class="list-item"><div class="icon"><img src="/static/play.png" style="width:1.5rem"></div><span class="text">Happ для Android</span></a>
+                            <a href="{{ link_android_apk }}" target="_blank" class="list-item"><div class="icon"><img src="/static/github.png" style="width:1.5rem"></div><span class="text">Happ (APK) для Android</span></a>
+                            <a href="{{ link_windows }}" target="_blank" class="list-item"><div class="icon"><img src="/static/windows.png" style="width:1.5rem"></div><span class="text">Happ для Windows</span></a>
+                        </div>
+                    </div>
+                    <div class="app-content-panel" data-app-content="v2raytun">
+                        <div class="list-group">
+                            <a href="{{ link_v2raytun_ios }}" target="_blank" class="list-item"><div class="icon"><img src="/static/app.png" style="width:1.5rem"></div><span class="text">V2RayTun для iPhone/Mac</span></a>
+                            <a href="{{ link_v2raytun_android }}" target="_blank" class="list-item"><div class="icon"><img src="/static/play.png" style="width:1.5rem"></div><span class="text">V2RayTun для Android</span></a>
+                            <a href="{{ link_v2raytun_windows }}" target="_blank" class="list-item"><div class="icon"><img src="/static/windows.png" style="width:1.5rem"></div><span class="text">V2RayTun для Windows</span></a>
+                        </div>
+                    </div>
+                </div>
+                <div class="step-panel" id="step-2">
+                    <h2>Шаг 2: Добавьте подписку</h2>
+                    <div class="list-group">
+                         <a href="{{ auto_add_link }}" target="_blank" class="list-item"><div class="icon" style="font-size:0"><img src="/static/happ.ico" alt="Happ" style="width:1.5rem; height:1.5rem;"></div><span class="text">Авто-настройка Happ</span></a>
+                         <a href="{{ v2raytun_auto_add_link }}" target="_blank" class="list-item"><div class="icon" style="font-size:0"><img src="/static/v2.ico" alt="V2RayTun" style="width:1.5rem; height:1.5rem;"></div><span class="text">Авто-настройка V2RayTun</span></a>
+                    </div>
+                    <h2 style="text-align:center; text-transform:none; margin-top:2rem;">Или вручную</h2>
+                    <div style="background:var(--card-bg); border-radius:12px; padding:1rem; text-align:center;">
+                        <img src="{{ qr_code_data }}" alt="QR-код" style="width:100%; max-width:200px; border-radius:8px;">
+                        <p style="font-size:0.85rem; color:var(--text-secondary); margin:0.5rem 0 0 0;">Отсканируйте QR-код в приложении.</p>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn-step prev" id="prev-step-btn" disabled>Назад</button>
+                    <button class="btn-step next" id="next-step-btn">Далее</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Модальное окно: Инструкция для ПК -->
+    <div class="modal-sheet-overlay" id="pc-guide-modal">
+        <div class="modal-sheet">
+            <div class="modal-header"><div class="drag-handle"></div><h3>Установка на ПК</h3></div>
+            <div class="modal-body">
+                <div class="step-panel active">
+                    <h2>Шаг 1: Установите приложение</h2>
+                    <p>Откройте нашего бота на вашем компьютере в Telegram и следуйте данной интсрукции</p>
+                    <img src="/static/pct.png" alt="Инструкция по установке на ПК" class="guide-image">
+                    <div class="list-group">
+                        <a href="{{ link_windows }}" target="_blank" class="list-item"><div class="icon"><img src="/static/windows.png" style="width:1.5rem"></div><span class="text">Happ для Windows</span></a>
+                        <a href="{{ link_ios }}" target="_blank" class="list-item"><div class="icon"><img src="/static/app.png" style="width:1.5rem"></div><span class="text">Happ (RU) для macOS</span></a>
+                    </div>
+                </div>
+                <div class="step-panel">
+                    <h2>Шаг 2: Добавьте подписку</h2>
+                    <p>Вернитесь в Telegram на компьютере и нажмите на кнопку "Авто-настройка", чтобы автоматически добавить вашу подписку в приложение.</p>
+                    <div class="list-group">
+                        <a href="{{ auto_add_link }}" target="_blank" class="list-item"><div class="icon" style="font-size:0"><img src="/static/happ.ico" alt="Happ" style="width:1.5rem; height:1.5rem;"></div><span class="text">Авто-настройка Happ</span></a>
+                    </div>
+                    <p style="margin-top: 1.5rem;">Если автоматическая настройка не сработала, перейдите в раздел "Помощь" и скопируйте "Универсальную ссылку" для ручной вставки в приложение.</p>
+                </div>
+                <div class="step-panel">
+                    <h2>Шаг 3: Готово!</h2>
+                    <p>Ваша подписка успешно добавлена на компьютере. Теперь просто нажмите кнопку подключения в приложении Happ, чтобы начать.</p>
+                    <img src="/static/pchapp.png" alt="Приложение Happ на компьютере" class="guide-image">
+                </div>
+                <div class="modal-footer">
+                    <button class="btn-step prev" id="pc-prev-step-btn" disabled>Назад</button>
+                    <button class="btn-step next" id="pc-next-step-btn">Далее</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Модальное окно: Отправка на TV -->
+    <div class="modal-sheet-overlay" id="tv-send-modal">
+        <div class="modal-sheet">
+            <div class="modal-header"><div class="drag-handle"></div><h3>Отправить подписку на TV</h3></div>
+            <div class="modal-body">
+                <div class="step-panel active">
+                    <h2>Введите UID ТВ для подключения</h2>
+					<img src="/static/tv.png" alt="Инструкция по установке на TV" class="guide-image">
+                    <p>Скачайте и откройте Happ на телевизоре, затем выберите «Веб‑импорт». На экране появится 5‑значный код (UID).</p>
+                    <div class="list-group" style="padding:1rem;">
+                        <label for="tv-uid-input" class="detail-label">UID телевизора</label>
+                        <input id="tv-uid-input" type="text" maxlength="5" pattern="[A-Za-z0-9]{5}" placeholder="например: QWET5" style="width:100%; padding:0.75rem; border-radius:8px; border:1px solid var(--separator-color); font-weight:600;">
+                        <button id="tv-send-btn" class="btn-cta" style="margin-top:1rem;">Отправить подписку</button>
+                        <small id="tv-send-status" style="display:block; margin-top:0.75rem; color:var(--text-secondary);"></small>
+                    </div>
+                    <p style="margin-top: 1rem;">Мы отправим текущую подписку в формате Base64 на сервер Happ.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Модальные окна с информацией о фичах -->
+    <div class="modal-sheet-overlay" id="youtube-info-modal">
+        <div class="modal-sheet">
+            <div class="modal-header"><div class="drag-handle"></div><h3><img src="https://img.icons8.com/color/48/youtube-play.png" alt="youtube"/> YouTube без рекламы</h3></div>
+            <div class="modal-body">
+                <p style="text-align: center; font-size: 1.1rem; color: var(--text-primary); font-weight: 500;">Смотрите видео без перерывов!</p>
+                <p>Для блокировки рекламы на YouTube просто подключитесь к одному из серверов в этих странах:</p>
+                <div class="feature-server-list"><div>🇷🇺 Обход 1</div><div>🇷🇺 Обход 2</div></div>
+                <p>Выбор сервера доступен в вашем приложении.</p>
+            </div>
+        </div>
+    </div>
+        <div class="modal-sheet-overlay" id="tiktok-info-modal">
+        <div class="modal-sheet">
+            <div class="modal-header"><div class="drag-handle"></div><h3><img src="\static\icons8-tiktok-logo-144.png" alt="tiktok"/> Сервер для TikTok</h3></div>
+            <div class="modal-body">
+                <p style="text-align: center; font-size: 1.1rem; color: var(--text-primary); font-weight: 500;">Смотрите новые видео!</p>
+                <p>Для доступа к TikTok подключитесь к серверу из списка:</p>
+                <div class="feature-server-list"><div>🇩🇪 Германия 2</div><div>🇳🇱 Нидерланды 2</div>
+                <p>Выбор сервера доступен в вашем приложении.</p>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- Модальное окно: Предупреждение о скачивании -->
+    <div class="modal-alert-overlay" id="download-warning-modal">
+        <div class="modal-alert-box">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" style="width: 3rem; height: 3rem; color: var(--accent-color);"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9-3.75h.008v.008H12V8.25z" /></svg>
+            <h3>Почти готово!</h3>
+            <p>После установки приложения <strong style="color: #FF3B30;">обязательно выполните Шаг 2</strong>, чтобы добавить подписку.</p>
+            <div class="countdown-bar"><div class="countdown-progress"></div></div>
+            <small>Перенаправление в магазин через <span id="countdown-timer">4</span> сек...</small>
+        </div>
+    </div>
+
+    <script>
+    // Функция для установки темы
+    function setTheme(themeName) {
+        localStorage.setItem('subscription_theme', themeName);
+        document.documentElement.className = themeName;
+        // Обновляем цвета Telegram Web App
+        try {
+            const tg = window.Telegram?.WebApp;
+            if (tg) {
+                if (themeName === 'theme-dark') {
+                    tg.setHeaderColor('#000000');
+                    tg.setBackgroundColor('#000000');
+                } else {
+                    tg.setHeaderColor('#F2F2F7');
+                    tg.setBackgroundColor('#F2F2F7');
+                }
+            }
+        } catch (e) {
+            console.log("Не удалось обновить цвета Telegram Web App:", e);
+        }
+    }
+
+    // Функция для переключения темы
+    function toggleTheme() {
+        const switcher = document.getElementById('theme-switcher-grid');
+        if (switcher) {
+            switcher.classList.toggle('night-theme');
+            const isDark = switcher.classList.contains('night-theme');
+            setTheme(isDark ? 'theme-dark' : 'theme-light');
+        }
+        // Тактильная обратная связь
+        try {
+            window.Telegram?.WebApp?.HapticFeedback?.impactOccurred('light');
+        } catch (e) {}
+    }
+
+    // Устанавливаем тему при загрузке (выполняется синхронно до DOMContentLoaded)
+    (function() {
+        const savedTheme = localStorage.getItem('subscription_theme') || 'theme-light';
+        document.documentElement.className = savedTheme;
+    })();
+
+    // Telegram ID пользователя (из подписки)
+    const USER_TELEGRAM_ID = {% if telegram_id %}{{ telegram_id }}{% else %}null{% endif %};
+
+    // Функция для создания платежа Platega
+    async function createPlategaPayment(tariffId, price, currency, paymentMethod) {
+        try {
+            const tg = window.Telegram?.WebApp;
+            if (!tg) {
+                alert('Ошибка: Mini App не доступен');
+                return;
+            }
+            
+            // Получаем Telegram ID из подписки или из initData
+            let telegramId = USER_TELEGRAM_ID;
+            if (!telegramId && tg.initDataUnsafe?.user?.id) {
+                telegramId = tg.initDataUnsafe.user.id;
+            }
+            
+            // Логируем для диагностики
+            console.log('createPlategaPayment:', {
+                USER_TELEGRAM_ID: USER_TELEGRAM_ID,
+                initDataUnsafe_user_id: tg.initDataUnsafe?.user?.id,
+                final_telegramId: telegramId,
+                tariffId: tariffId,
+                paymentMethod: paymentMethod || 2
+            });
+            
+            if (!telegramId) {
+                tg.showAlert('Ошибка: не удалось определить ID пользователя. Откройте через Telegram.');
+                console.error('Не удалось определить telegram_id');
+                return;
+            }
+            
+            // Проверяем, что telegramId - это число
+            telegramId = parseInt(telegramId);
+            if (isNaN(telegramId) || telegramId <= 0) {
+                tg.showAlert('Ошибка: некорректный ID пользователя');
+                console.error('Некорректный telegram_id:', telegramId);
+                return;
+            }
+            
+            // Получаем текущий URL для возврата после оплаты
+            const returnUrl = window.location.href;
+            
+            // Показываем индикатор загрузки с дополнительной информацией
+            tg.showAlert('Создание платежа...\n\nПосле успешной оплаты вам придет сообщение о продлении в бот');
+            
+            // Вызываем API через прокси в xuiweb (тот же домен, что и текущая страница)
+            // Используем абсолютный URL на основе текущего домена для надежности в Telegram Mini App
+            const currentOrigin = window.location.origin;
+            const botApiUrl = `${currentOrigin}/api/create-platega-payment`;
+            
+            const requestData = {
+                tariff_id: parseInt(tariffId),
+                telegram_id: telegramId,
+                return_url: returnUrl,
+                payment_method: paymentMethod || 2  // По умолчанию СБП
+            };
+            
+            console.log('Отправляем запрос на создание платежа:', requestData);
+            
+            const response = await fetch(botApiUrl, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(requestData)
+            });
+            
+            const data = await response.json();
+            console.log('Ответ от API:', data);
+            
+            if (data.success && data.redirect_url) {
+                // Открываем страницу оплаты Platega
+                console.log('Открываем redirect_url:', data.redirect_url);
+                tg.openLink(data.redirect_url);
+            } else {
+                const errorMsg = data.error || 'Неизвестная ошибка';
+                console.error('Ошибка создания платежа:', errorMsg);
+                tg.showAlert('Ошибка создания платежа: ' + errorMsg);
+            }
+        } catch (error) {
+            console.error('Payment error:', error);
+            const tg = window.Telegram?.WebApp;
+            if (tg) {
+                tg.showAlert('Ошибка при создании платежа. Попробуйте позже.');
+            } else {
+                alert('Ошибка при создании платежа');
+            }
+        }
+    }
+
+    function copyToClipboard(text, buttonElement) {
+        if (buttonElement.classList.contains('copied')) return;
+
+        const textSpan = buttonElement.querySelector('.text');
+        if (!textSpan) return;
+        
+        const originalText = textSpan.textContent;
+
+        const markCopied = (success) => {
+            if (success) {
+                textSpan.textContent = '✅ Скопировано!';
+                buttonElement.classList.add('copied');
+                try {
+                    window.Telegram?.WebApp?.HapticFeedback?.notificationOccurred('success');
+                } catch (e) {
+                    console.log("Виброотклик недоступен.");
+                }
+                setTimeout(() => {
+                    textSpan.textContent = originalText;
+                    buttonElement.classList.remove('copied');
+                }, 2000);
+            } else {
+                alert('Не удалось скопировать. Пожалуйста, выделите и скопируйте текст вручную:\n\n' + text);
+            }
+        };
+
+        if (navigator.clipboard && window.isSecureContext) {
+            navigator.clipboard.writeText(text)
+                .then(() => markCopied(true))
+                .catch(() => markCopied(false));
+        } else {
+            try {
+                const textArea = document.createElement('textarea');
+                textArea.value = text;
+                textArea.style.position = 'fixed';
+                textArea.style.left = '-9999px';
+                document.body.appendChild(textArea);
+                textArea.focus();
+                textArea.select();
+                const success = document.execCommand('copy');
+                document.body.removeChild(textArea);
+                markCopied(success);
+            } catch (err) {
+                markCopied(false);
+            }
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        // <!-- ИЗМЕНЕНИЕ ДЛЯ БРАУЗЕРА: 3. Добавляем JS-логику для определения окружения -->
+        // --- ПРОВЕРКА ОКРУЖЕНИЯ: TELEGRAM ИЛИ БРАУЗЕР ---
+        // Если объект Telegram Web App не найден или в нем нет initData, значит,
+        // страница открыта в обычном браузере. Добавляем класс .env-browser к body,
+        // чтобы скрыть элементы оплаты через CSS.
+        if (!window.Telegram || !window.Telegram.WebApp || !window.Telegram.WebApp.initData) {
+            document.body.classList.add('env-browser');
+            console.log("Окружение: Обычный браузер. Функции оплаты скрыты.");
+        } else {
+            console.log("Окружение: Telegram Mini App. Все функции доступны.");
+        }
+
+        // Устанавливаем тему ДО инициализации Telegram Web App
+        const savedTheme = localStorage.getItem('subscription_theme') || 'theme-light';
+        document.documentElement.className = savedTheme;
+        const switcher = document.getElementById('theme-switcher-grid');
+        if (switcher) {
+            if (savedTheme === 'theme-dark') {
+                switcher.classList.add('night-theme');
+            } else {
+                switcher.classList.remove('night-theme');
+            }
+        }
+        
+        try {
+            const tg = window.Telegram.WebApp;
+            tg.ready();
+            tg.expand();
+            // Устанавливаем цвета в зависимости от темы
+            if (savedTheme === 'theme-dark') {
+                tg.setHeaderColor('#000000');
+                tg.setBackgroundColor('#000000');
+            } else {
+                tg.setHeaderColor('#F2F2F7');
+                tg.setBackgroundColor('#F2F2F7');
+            }
+        } catch (e) { console.error("Ошибка инициализации TWA.", e); }
+
+        const tabItems = document.querySelectorAll('.tab-item');
+        const appViews = document.querySelectorAll('.app-view');
+        tabItems.forEach(item => {
+            item.addEventListener('click', () => {
+                const targetViewId = item.dataset.target;
+                tabItems.forEach(i => i.classList.remove('active'));
+                appViews.forEach(v => v.classList.remove('active'));
+                item.classList.add('active');
+                document.getElementById(targetViewId).classList.add('active');
+                window.scrollTo(0, 0);
+            });
+        });
+        
+        // ИЗМЕНЕНО: Старый код для выпадающего списка тарифов удален
+
+        // Инициализация переключателя темы
+        const themeSwitcher = document.getElementById('theme-switcher-grid');
+        if (themeSwitcher) {
+            themeSwitcher.addEventListener('click', toggleTheme);
+        }
+        
+        // Функция обновления данных подписки
+        async function refreshSubscriptionData() {
+            const refreshBtn = document.getElementById('refresh-subscription-btn');
+            if (!refreshBtn) return;
+            
+            // Блокируем кнопку и показываем анимацию
+            refreshBtn.classList.add('loading');
+            refreshBtn.disabled = true;
+            
+            try {
+                // Тактильная обратная связь
+                try {
+                    window.Telegram?.WebApp?.HapticFeedback?.impactOccurred('light');
+                } catch (e) {}
+                
+                // Получаем текущий UUID из URL
+                const currentPath = window.location.pathname;
+                const subidMatch = currentPath.match(/\/sub\/([^\/]+)/);
+                if (!subidMatch) {
+                    throw new Error('Не удалось определить ID подписки');
+                }
+                const subid = subidMatch[1];
+                
+                // Запрашиваем обновленные данные
+                const response = await fetch(`${window.location.origin}/sub/${subid}?refresh=true`, {
+                    method: 'GET',
+                    headers: {
+                        'Accept': 'text/html',
+                    }
+                });
+                
+                if (!response.ok) {
+                    throw new Error('Ошибка при обновлении данных');
+                }
+                
+                // Парсим HTML ответ
+                const html = await response.text();
+                const parser = new DOMParser();
+                const doc = parser.parseFromString(html, 'text/html');
+                
+                // Обновляем значения
+                const newUsername = doc.querySelector('#detail-username')?.textContent || '—';
+                const newTimeLeft = doc.querySelector('#detail-time-left')?.textContent || '—';
+                const newEndDate = doc.querySelector('#detail-end-date')?.textContent || '—';
+                const newLimitIp = doc.querySelector('#detail-limit-ip')?.textContent || '—';
+                
+                // Плавное обновление значений с анимацией
+                const usernameEl = document.getElementById('detail-username');
+                const timeLeftEl = document.getElementById('detail-time-left');
+                const endDateEl = document.getElementById('detail-end-date');
+                const limitIpEl = document.getElementById('detail-limit-ip');
+                
+                if (usernameEl) {
+                    usernameEl.style.opacity = '0';
+                    setTimeout(() => {
+                        usernameEl.textContent = newUsername;
+                        usernameEl.style.opacity = '1';
+                    }, 150);
+                }
+                if (timeLeftEl) {
+                    timeLeftEl.style.opacity = '0';
+                    setTimeout(() => {
+                        timeLeftEl.textContent = newTimeLeft;
+                        timeLeftEl.style.opacity = '1';
+                    }, 150);
+                }
+                if (endDateEl) {
+                    endDateEl.style.opacity = '0';
+                    setTimeout(() => {
+                        endDateEl.textContent = newEndDate;
+                        endDateEl.style.opacity = '1';
+                    }, 150);
+                }
+                if (limitIpEl) {
+                    limitIpEl.style.opacity = '0';
+                    setTimeout(() => {
+                        limitIpEl.textContent = newLimitIp;
+                        limitIpEl.style.opacity = '1';
+                    }, 150);
+                }
+                
+                // Обновляем статус бейдж если есть
+                const statusBadge = document.querySelector('.status-badge');
+                const newStatus = doc.querySelector('.status-badge')?.textContent;
+                if (statusBadge && newStatus) {
+                    statusBadge.textContent = newStatus;
+                    statusBadge.className = 'status-badge ' + (newStatus === 'Активна' ? 'active' : 'expired');
+                }
+                
+                // Успешная обратная связь
+                try {
+                    window.Telegram?.WebApp?.HapticFeedback?.notificationOccurred('success');
+                } catch (e) {}
+                
+            } catch (error) {
+                console.error('Ошибка обновления данных:', error);
+                try {
+                    window.Telegram?.WebApp?.showAlert('Не удалось обновить данные. Попробуйте позже.');
+                } catch (e) {
+                    alert('Не удалось обновить данные');
+                }
+            } finally {
+                // Разблокируем кнопку
+                refreshBtn.classList.remove('loading');
+                refreshBtn.disabled = false;
+            }
+        }
+        
+        // Обработчик кнопки обновления
+        const refreshBtn = document.getElementById('refresh-subscription-btn');
+        if (refreshBtn) {
+            refreshBtn.addEventListener('click', refreshSubscriptionData);
+        }
+        
+        // Обработчик выбора метода оплаты Platega
+        const plategaMethodItems = document.querySelectorAll('.platega-method-item');
+        const methodSelection = document.getElementById('platega-method-selection');
+        const tariffsList = document.getElementById('tariffs-list');
+        const backToMethodBtn = document.getElementById('back-to-method-selection');
+        let selectedPaymentMethod = null;
+        
+        plategaMethodItems.forEach(item => {
+            item.addEventListener('click', function() {
+                const methodId = parseInt(this.dataset.methodId);
+                selectedPaymentMethod = methodId;
+                
+                // Обновляем визуальное выделение
+                plategaMethodItems.forEach(i => i.classList.remove('active'));
+                this.classList.add('active');
+                
+                // Скрываем выбор метода и показываем список тарифов
+                if (methodSelection) {
+                    methodSelection.style.display = 'none';
+                }
+                if (tariffsList) {
+                    tariffsList.style.display = 'block';
+                    // Показываем кнопку "Назад"
+                    if (backToMethodBtn) {
+                        backToMethodBtn.style.display = 'flex';
+                    }
+                    // Обновляем payment_method в кнопках оплаты
+                    document.querySelectorAll('.btn-pay-tariff').forEach(btn => {
+                        btn.dataset.paymentMethod = methodId;
+                    });
+                }
+                
+                // Прокручиваем к началу списка тарифов
+                if (tariffsList) {
+                    tariffsList.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
+            });
+        });
+        
+        // Обработчик кнопки "Назад к выбору метода"
+        if (backToMethodBtn) {
+            backToMethodBtn.addEventListener('click', function() {
+                // Скрываем список тарифов и показываем выбор метода
+                if (tariffsList) {
+                    tariffsList.style.display = 'none';
+                }
+                if (methodSelection) {
+                    methodSelection.style.display = 'block';
+                    // Прокручиваем к началу выбора метода
+                    methodSelection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
+                // Сбрасываем выделение методов
+                plategaMethodItems.forEach(i => i.classList.remove('active'));
+                selectedPaymentMethod = null;
+            });
+        }
+        
+        // Обработчики для кнопок оплаты тарифов
+        document.querySelectorAll('.btn-pay-tariff').forEach(btn => {
+            btn.addEventListener('click', function(e) {
+                e.stopPropagation(); // Предотвращаем всплытие события
+                const tariffId = parseInt(this.dataset.tariffId);
+                const price = parseFloat(this.dataset.price);
+                const currency = this.dataset.currency;
+                const paymentMethod = parseInt(this.dataset.paymentMethod) || selectedPaymentMethod || 2;
+                createPlategaPayment(tariffId, price, currency, paymentMethod);
+            });
+        });
+
+        const openModalButtons = document.querySelectorAll('[data-modal-target]');
+        const openModal = (modal) => {
+            modal?.classList.add('active');
+            // Сбрасываем все стили при открытии
+            if (modal) {
+                modal.style.opacity = '';
+                const modalSheet = modal.querySelector('.modal-sheet');
+                if (modalSheet) {
+                    modalSheet.style.transform = '';
+                }
+            }
+        };
+        const closeModal = (modal) => {
+            modal?.classList.remove('active');
+            modal?.classList.remove('dragging');
+            // Сбрасываем все стили при закрытии
+            if (modal) {
+                modal.style.opacity = '';
+                const modalSheet = modal.querySelector('.modal-sheet');
+                if (modalSheet) {
+                    modalSheet.style.transform = '';
+                }
+            }
+        };
+        
+        openModalButtons.forEach(btn => {
+            const modal = document.getElementById(btn.dataset.modalTarget);
+            btn.addEventListener('click', () => openModal(modal));
+            modal?.addEventListener('click', e => (e.target === modal) && closeModal(modal));
+            
+            // Добавляем обработчики свайпа для закрытия модального окна
+            if (modal) {
+                let swipeState = {
+                    startY: 0,
+                    currentY: 0,
+                    isDragging: false,
+                    threshold: 100 // Минимальное расстояние свайпа для закрытия
+                };
+                
+                const modalSheet = modal.querySelector('.modal-sheet');
+                const modalHeader = modal.querySelector('.modal-header');
+                if (modalSheet) {
+                    // Начало касания - проверяем, что касание в верхней части модального окна
+                    modalSheet.addEventListener('touchstart', (e) => {
+                        if (!modal.classList.contains('active')) return;
+                        
+                        // Проверяем, что касание в области header или drag-handle (первые 80px)
+                        const touchY = e.touches[0].clientY;
+                        const sheetRect = modalSheet.getBoundingClientRect();
+                        const relativeY = touchY - sheetRect.top;
+                        
+                        // Разрешаем свайп только если касание в верхней части (header область)
+                        if (relativeY <= 80) {
+                            swipeState.startY = touchY;
+                            swipeState.isDragging = false;
+                        }
+                    }, { passive: true });
+                    
+                    // Движение пальца
+                    modalSheet.addEventListener('touchmove', (e) => {
+                        if (!modal.classList.contains('active')) return;
+                        if (!swipeState.startY) return;
+                        
+                        swipeState.currentY = e.touches[0].clientY;
+                        const deltaY = swipeState.currentY - swipeState.startY;
+                        
+                        // Если тянем вниз
+                        if (deltaY > 0) {
+                            swipeState.isDragging = true;
+                            modal.classList.add('dragging');
+                            // Ограничиваем максимальное смещение
+                            const maxDelta = Math.min(deltaY, 300);
+                            modalSheet.style.transform = `translateY(${maxDelta}px)`;
+                            
+                            // Добавляем прозрачность при сильном свайпе
+                            const opacity = Math.max(0.3, 1 - (maxDelta / 300));
+                            modal.style.opacity = opacity;
+                        }
+                    }, { passive: true });
+                    
+                    // Отпускание пальца
+                    modalSheet.addEventListener('touchend', () => {
+                        if (!swipeState.isDragging) {
+                            swipeState.startY = 0;
+                            swipeState.currentY = 0;
+                            return;
+                        }
+                        
+                        const deltaY = swipeState.currentY - swipeState.startY;
+                        
+                        // Если свайпнули достаточно далеко, закрываем модальное окно
+                        if (deltaY >= swipeState.threshold) {
+                            closeModal(modal);
+                        } else {
+                            // Возвращаем на место с анимацией
+                            modal.classList.remove('dragging');
+                            modalSheet.style.transform = '';
+                            modal.style.opacity = '';
+                        }
+                        
+                        swipeState.startY = 0;
+                        swipeState.currentY = 0;
+                        swipeState.isDragging = false;
+                    }, { passive: true });
+                }
+            }
+        });
+
+        function initializeWizard(modalId, nextBtnId, prevBtnId, openTriggerSelector) {
+            const modal = document.getElementById(modalId);
+            if (!modal) return;
+            const stepPanels = modal.querySelectorAll('.step-panel');
+            const nextBtn = document.getElementById(nextBtnId);
+            const prevBtn = document.getElementById(prevBtnId);
+            let currentStep = 1;
+
+            const goToStep = (step) => {
+                currentStep = step;
+                stepPanels.forEach((p, index) => p.classList.toggle('active', (index + 1) === currentStep));
+                prevBtn.disabled = currentStep === 1;
+                nextBtn.textContent = (currentStep === stepPanels.length) ? 'Готово' : 'Далее';
+            };
+
+            nextBtn.addEventListener('click', () => (currentStep < stepPanels.length) ? goToStep(currentStep + 1) : closeModal(modal));
+            prevBtn.addEventListener('click', () => (currentStep > 1) ? goToStep(currentStep - 1) : null);
+            
+            const openTrigger = document.querySelector(openTriggerSelector);
+            if (openTrigger) openTrigger.addEventListener('click', () => goToStep(1));
+            
+            return goToStep;
+        }
+
+        const goToConnectionStep = initializeWizard('connection-guide-modal', 'next-step-btn', 'prev-step-btn', '[data-modal-target="connection-guide-modal"]');
+        initializeWizard('pc-guide-modal', 'pc-next-step-btn', 'pc-prev-step-btn', '[data-modal-target="pc-guide-modal"]');
+        
+        const addSubBtn = document.getElementById('add-subscription-btn');
+        const connectionModal = document.getElementById('connection-guide-modal');
+        if (addSubBtn && connectionModal && typeof goToConnectionStep === 'function') {
+            addSubBtn.addEventListener('click', () => {
+                goToConnectionStep(2);
+                connectionModal.classList.add('active');
+            });
+        }
+        
+        const shareBtn = document.getElementById('share-subscription-btn');
+        if (shareBtn) {
+            shareBtn.addEventListener('click', () => {
+                const universalLink = '{{ link }}';
+                const shareText = `Привет! 👋\n\nДелюсь с тобой своей подпиской на быстрый и стабильный VPN. \n\nЧтобы подключиться, просто следуй инструкциям по этой ссылке:`;
+                const url = `https://t.me/share/url?url=${encodeURIComponent(universalLink)}&text=${encodeURIComponent(shareText)}`;
+                try {
+                    window.Telegram.WebApp.openTelegramLink(url);
+                } catch (e) {
+                    window.open(url, '_blank');
+                }
+            });
+        }
+
+        const tvSendBtn = document.getElementById('tv-send-btn');
+        const tvUidInput = document.getElementById('tv-uid-input');
+        const tvSendStatus = document.getElementById('tv-send-status');
+        if (tvSendBtn && tvUidInput && tvSendStatus) {
+            tvSendBtn.addEventListener('click', async () => {
+                const uid = (tvUidInput.value || '').trim();
+                if (!/^[A-Za-z0-9]{5}$/.test(uid)) {
+                    tvSendStatus.textContent = 'Введите корректный 5-значный UID.';
+                    tvSendStatus.style.color = '#D92D20';
+                    return;
+                }
+                tvSendStatus.textContent = 'Отправляем...';
+                tvSendStatus.style.color = '';
+                try {
+                    const resp = await fetch(`/sendtv/${encodeURIComponent(uid)}`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ data: '{{ subscription_base64 }}' })
+                    });
+                    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+                    const json = await resp.json();
+                    if (json.ok) {
+                        tvSendStatus.textContent = 'Готово! Подписка отправлена на TV.';
+                        tvSendStatus.style.color = '#34C759';
+                    } else {
+                        throw new Error('Server returned not ok');
+                    }
+                } catch (e) {
+                    tvSendStatus.textContent = 'Ошибка отправки. Попробуйте позже.';
+                    tvSendStatus.style.color = '#D92D20';
+                }
+            });
+        }
+
+        const guideModal = document.getElementById('connection-guide-modal');
+        if (guideModal) {
+            const appToggleButtons = guideModal.querySelectorAll('.segmented-control button');
+            const appContentPanels = guideModal.querySelectorAll('.app-content-panel');
+            appToggleButtons.forEach(button => {
+                button.addEventListener('click', () => {
+                    appToggleButtons.forEach(btn => btn.classList.remove('active'));
+                    button.classList.add('active');
+                    appContentPanels.forEach(panel => panel.classList.toggle('active', panel.dataset.appContent === button.dataset.app));
+                });
+            });
+        }
+        
+        const allDownloadLinks = document.querySelectorAll('.modal-body .list-group a[target="_blank"]');
+        const warningModal = document.getElementById('download-warning-modal');
+        if (warningModal) {
+            const countdownTimerEl = document.getElementById('countdown-timer');
+            const countdownProgressBar = warningModal.querySelector('.countdown-progress');
+            let countdownInterval;
+
+            const showWarningModal = (url, advanceToStep2) => {
+                clearInterval(countdownInterval);
+                countdownProgressBar.style.transition = 'none';
+                countdownProgressBar.style.width = '100%';
+                void countdownProgressBar.offsetWidth;
+                warningModal.classList.add('active');
+                
+                countdownProgressBar.style.transition = 'width 4s linear';
+                countdownProgressBar.style.width = '0%';
+                
+                let timeLeft = 4;
+                countdownTimerEl.textContent = timeLeft;
+                countdownInterval = setInterval(() => {
+                    timeLeft--;
+                    countdownTimerEl.textContent = Math.max(0, timeLeft);
+                    if (timeLeft <= 0) clearInterval(countdownInterval);
+                }, 1000);
+
+                if (advanceToStep2 && typeof goToConnectionStep === 'function') {
+                    goToConnectionStep(2);
+                }
+
+                setTimeout(() => {
+                    try { window.Telegram.WebApp.openLink(url); } catch (e) { window.open(url, '_blank'); }
+                    warningModal.classList.remove('active');
+                }, 4000);
+            };
+			
+           allDownloadLinks.forEach(link => {
+            if (link.querySelector('.icon img') && !link.querySelector('.auto-setup-icon')) {
+                link.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    const destinationUrl = link.href;
+                    const isPhoneGuide = !!link.closest('#connection-guide-modal');
+                    showWarningModal(destinationUrl, isPhoneGuide);
+                });
+            }
+        });
+        }
+    });
+    </script>
+</body>
+</html>

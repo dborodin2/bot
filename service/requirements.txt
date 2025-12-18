@@ -1,0 +1,15 @@
+aiogram==3.22.0
+aiosqlite==0.21.0
+python-dotenv==1.1.1
+loguru==0.7.3
+aiohttp==3.12.15
+py3xui==0.5.1
+yookassa==3.7.0
+yoomoney==0.1.2
+waitress==3.0.2
+apscheduler==3.11.0
+pytz==2025.2
+quart>=0.19.0
+quart-auth>=0.1.0
+hypercorn>=0.16.0
+httpx

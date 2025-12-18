@@ -1,0 +1,92 @@
+{% extends 'base.html' %}
+{% block title %}Реферальная статистика{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <h2 class="mb-4">👥 Реферальная статистика</h2>
+  
+  <div class="alert alert-info mb-4">
+    <strong>Всего пользователей:</strong> {{ total_users }} | 
+    <strong>Страница:</strong> {{ page }} из {{ total_pages }}
+  </div>
+  
+  <div class="table-responsive">
+    <table class="table table-striped table-hover">
+      <thead>
+        <tr>
+          <th>Telegram ID</th>
+          <th>Username</th>
+          <th>Кто пригласил</th>
+          <th>Кол-во рефералов</th>
+          <th>Рефералы</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for user in stats %}
+        <tr>
+          <td><a href="{{ url_for('admin.user_details', telegram_id=user.telegram_id) }}"><code>{{ user.telegram_id }}</code></a></td>
+          <td>{{ user.username or 'N/A' }}</td>
+          <td>
+            {% if user.invited_by %}
+              {{ user.inviter_username or 'N/A' }} (ID: <a href="{{ url_for('admin.user_details', telegram_id=user.invited_by) }}">{{ user.invited_by }}</a>)
+            {% else %}
+              <span class="text-muted">—</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if user.referrals_count > 0 %}
+              <span class="badge bg-success">{{ user.referrals_count }}</span>
+            {% else %}
+              <span class="text-muted">0</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if user.referrals_count > 0 %}
+              <button class="btn btn-sm btn-outline-info" type="button" data-bs-toggle="collapse" data-bs-target="#refs-{{ user.telegram_id }}" aria-expanded="false" aria-controls="refs-{{ user.telegram_id }}">
+                Показать ({{ user.referrals_count }})
+              </button>
+              <div class="collapse mt-2" id="refs-{{ user.telegram_id }}">
+                <ul class="list-group list-group-flush">
+                  {% for ref_id in user.referrals %}
+                    <li class="list-group-item p-1">ID: <a href="{{ url_for('admin.user_details', telegram_id=ref_id) }}"><code>{{ ref_id }}</code></a></li>
+                  {% endfor %}
+                </ul>
+              </div>
+            {% else %}
+              <span class="text-muted">—</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  
+  {% if total_pages > 1 %}
+  <nav aria-label="Page navigation" class="mt-4">
+    <ul class="pagination justify-content-center">
+      <li class="page-item {% if page == 1 %}disabled{% endif %}">
+        <a class="page-link" href="{{ url_for('admin.referral_stats', page=page-1) }}">‹</a>
+      </li>
+      {% set ns = namespace(last_printed=0) %}
+      {% for p in range(1, total_pages + 1) %}
+        {% set is_first = (p == 1) %}
+        {% set is_last = (p == total_pages) %}
+        {% set in_window = (p >= page - 1 and p <= page + 1) %}
+        {% if is_first or is_last or in_window %}
+          {% if p > ns.last_printed + 1 %}
+            <li class="page-item disabled"><span class="page-link">…</span></li>
+          {% endif %}
+          <li class="page-item {% if p == page %}active{% endif %}">
+            <a class="page-link" href="{{ url_for('admin.referral_stats', page=p) }}">{{ p }}</a>
+          </li>
+          {% set ns.last_printed = p %}
+        {% endif %}
+      {% endfor %}
+      <li class="page-item {% if page == total_pages %}disabled{% endif %}">
+        <a class="page-link" href="{{ url_for('admin.referral_stats', page=page+1) }}">›</a>
+      </li>
+    </ul>
+  </nav>
+  {% endif %}
+</div>
+{% endblock %} 

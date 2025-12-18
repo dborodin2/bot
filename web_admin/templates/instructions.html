@@ -1,0 +1,966 @@
+{% extends 'base.html' %}
+{% block title %}Инструкции — 3XUIStore{% endblock %}
+{% block content %}
+<div class="container-fluid">
+  <div class="d-flex align-items-center justify-content-between mb-3">
+    <h1 class="h3 mb-0"><i class="bi bi-journal-text me-2"></i>Инструкции</h1>
+  </div>
+
+  <div class="card card-elev rounded-4">
+    <div class="card-body">
+      <div class="d-flex align-items-center flex-column flex-md-row">
+        <div class="flex-grow-1">
+          <h5 class="card-title mb-1">Смена секретного пути входа в админку</h5>
+          <div class="text-muted">Текущий: <code>/{{ current_secret_path }}/</code></div>
+        </div>
+        <div class="mt-3 mt-md-0 d-grid d-md-inline-flex">
+          <button class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#changeSecretPathModal">
+            Открыть инструкцию
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card card-elev rounded-4 mt-3">
+    <div class="card-body">
+      <div class="d-flex flex-column align-items-center text-center">
+        <img src="{{ url_for('admin.admin_static', filename='u1host.png') }}" alt="U1HOST" style="max-width: 240px; height: auto;">
+        <a class="btn btn-primary mt-3" href="https://u1host.com/?from=3675" target="_blank" rel="noopener">Перейти на хостинг</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="card card-elev rounded-4 mt-3">
+    <div class="card-body">
+      <div class="d-flex align-items-start flex-column flex-md-row">
+        <div class="flex-grow-1">
+          <h5 class="card-title mb-1">Запуск бота на PC (Windows 10+)</h5>
+          <div class="text-muted d-flex align-items-center gap-2">
+            <img src="{{ url_for('static', filename='windows.png') }}" alt="Windows" width="20" height="20">
+            Инструкция по локальному запуску для разработчиков и тестирования
+          </div>
+        </div>
+        <div class="d-grid d-md-inline-flex align-items-stretch align-items-md-center gap-2 mt-3 mt-md-0">
+          <a href="{{ url_for('admin.download_local_zip') }}" class="btn btn-success">
+            <i class="bi bi-download me-1"></i> Скачать 3xuistorelocal.zip
+          </a>
+          <button class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#localRunModal">
+            Открыть инструкцию
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card card-elev rounded-4 mt-3">
+    <div class="card-body">
+      <div class="d-flex align-items-start flex-column flex-md-row">
+        <div class="flex-grow-1">
+          <h5 class="card-title mb-1">Параметры серверов: Авто, Лимит, Приоритет, Локация, Смена</h5>
+          <div class="text-muted">Как они работают и на что влияют</div>
+        </div>
+        <div class="d-grid d-md-inline-flex align-items-stretch align-items-md-center gap-2 mt-3 mt-md-0">
+          <a href="{{ url_for('admin.settings_servers') }}" class="btn btn-outline-secondary">
+            <i class="bi bi-hdd-stack me-1"></i> Открыть список серверов
+          </a>
+          <button class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#serverParamsModal">
+            Открыть инструкцию
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card card-elev rounded-4 mt-3">
+    <div class="card-body">
+      <div class="d-flex align-items-start flex-column flex-md-row">
+        <div class="flex-grow-1">
+          <h5 class="card-title mb-1">Миграция пользователей между серверами</h5>
+          <div class="text-muted">Как корректно перенести пользователей на новый сервер</div>
+        </div>
+        <div class="d-grid d-md-inline-flex align-items-stretch align-items-md-center gap-2 mt-3 mt-md-0">
+          <a href="{{ url_for('admin.migration') }}" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left-right me-1"></i> Открыть миграцию
+          </a>
+          <button class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#migrationGuideModal">
+            Открыть инструкцию
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card card-elev rounded-4 mt-3">
+    <div class="card-body">
+      <div class="d-flex align-items-start flex-column flex-md-row">
+        <div class="flex-grow-1">
+          <h5 class="card-title mb-1">Редактирование текстов и отправка новостей</h5>
+          <div class="text-muted">HTML‑оформление сообщений в боте и в рассылках</div>
+        </div>
+        <div class="d-grid d-md-inline-flex align-items-stretch align-items-md-center gap-2 mt-3 mt-md-0">
+          <a href="{{ url_for('admin.settings_texts') }}" class="btn btn-outline-secondary">
+            <i class="bi bi-chat-left-text me-1"></i> Открыть тексты
+          </a>
+          <a href="{{ url_for('admin.users_list') }}" class="btn btn-outline-secondary">
+            <i class="bi bi-people me-1"></i> Отправка новости
+          </a>
+          <button class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#textsAndNewsModal">
+            Открыть инструкцию
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card card-elev rounded-4 mt-3">
+    <div class="card-body">
+      <div class="d-flex align-items-start flex-column flex-md-row">
+        <div class="flex-grow-1">
+          <h5 class="card-title mb-1">Методы оплаты: YooKassa, Platega, TG Star, CryptoBot, YooMoney</h5>
+          <div class="text-muted">Где взять ключи и как настроить</div>
+        </div>
+        <div class="d-grid d-md-inline-flex align-items-stretch align-items-md-center gap-2 mt-3 mt-md-0">
+          <a href="{{ url_for('admin.settings_general') }}#payments" class="btn btn-outline-secondary">
+            <i class="bi bi-gear me-1"></i> Открыть настройки
+          </a>
+          <button class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#paymentsGuideModal">
+            Открыть инструкцию
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="card card-elev rounded-4 mt-3" id="subscription-modes">
+    <div class="card-body">
+      <div class="d-flex align-items-start flex-column flex-md-row">
+        <div class="flex-grow-1">
+          <h5 class="card-title mb-1">Режимы подписки: One и Multi</h5>
+          <div class="text-muted">Как выбирать основной сервер и как работают локации</div>
+        </div>
+      </div>
+      <div class="row g-3 mt-2">
+        <div class="col-12 col-lg-6">
+          <div class="p-3 border rounded-3 h-100">
+            <div class="fw-semibold mb-2">📌 Режим One (одиночный сервер)</div>
+            <div class="mb-3">
+              <strong>Простыми словами:</strong> Пользователь подключается к <u>одному</u> серверу. Система сама выбирает лучший сервер для него.
+            </div>
+            <div class="mb-3">
+              <strong>Как это работает:</strong>
+              <ol class="mb-0">
+                <li>При создании подписки система ищет сервер с параметрами: <code>Авто: ✅</code>, <code>Локация: ❌</code>, <code>Смена: ✅</code></li>
+                <li>Выбирает сервер с <strong>низким приоритетом</strong> и <strong>меньшим количеством</strong> клиентов</li>
+                <li>Создаёт клиента на этом сервере</li>
+              </ol>
+            </div>
+            <div class="mb-3">
+              <strong>Пример:</strong>
+              <div class="bg-body-tertiary p-2 rounded small">
+                У вас 3 сервера:<br>
+                • 🇩🇪 Германия: приоритет 1, клиентов 50<br>
+                • 🇳🇱 Нидерланды: приоритет 0, клиентов 30<br>
+                • 🇺🇸 США: приоритет 5, клиентов 100<br><br>
+                <strong>Результат:</strong> Новый пользователь попадёт на 🇳🇱 Нидерланды (низкий приоритет 0)
+              </div>
+            </div>
+            <div class="text-center">
+              <a href="{{ url_for('admin.admin_static', filename='one.png') }}" target="_blank" rel="noopener">
+                <img src="{{ url_for('admin.admin_static', filename='one.png') }}" alt="Пример режима One" class="img-fluid rounded border" style="max-height:220px; cursor: zoom-in;">
+              </a>
+              <div class="small text-muted mt-2">Откроется в новой вкладке</div>
+            </div>
+          </div>
+        </div>
+        <div class="col-12 col-lg-6">
+          <div class="p-3 border rounded-3 h-100">
+            <div class="fw-semibold mb-2">🌍 Режим Multi (локации)</div>
+            <div class="mb-3">
+              <strong>Простыми словами:</strong> Пользователь подключается к <u>нескольким</u> серверам одновременно. Один основной сервер + все серверы-локации.
+            </div>
+            <div class="mb-3">
+              <strong>Как это работает:</strong>
+              <ol class="mb-0">
+                <li>Система выбирает <strong>основной сервер</strong> (первый подходящий с <code>Авто: ✅</code>, <code>Локация: ❌</code>, <code>Смена: ✅</code>)</li>
+                <li>Создаёт клиента на основном сервере</li>
+                <li><strong>Автоматически копирует</strong> клиента на все серверы с <code>Локация: ✅</code></li>
+                <li>Пользователь может переключаться между локациями без потери подписки</li>
+              </ol>
+            </div>
+            <div class="mb-3">
+              <strong>Пример:</strong>
+              <div class="bg-body-tertiary p-2 rounded small">
+                У вас 4 сервера:<br>
+                • 🇩🇪 Германия (основной): Авто ✅, Локация ❌, Смена ✅<br>
+                • 🇳🇱 Нидерланды (локация): Локация ✅<br>
+                • 🇺🇸 США (локация): Локация ✅<br>
+                • 🇫🇮 Финляндия (локация): Локация ✅<br><br>
+                <strong>Результат:</strong> Клиент создаётся на 🇩🇪 Германии, затем автоматически копируется на 🇳🇱, 🇺🇸 и 🇫🇮. Пользователь может переключаться между всеми 4 серверами!
+              </div>
+            </div>
+            <div class="text-center">
+              <a href="{{ url_for('admin.admin_static', filename='milti.png') }}" target="_blank" rel="noopener">
+                <img src="{{ url_for('admin.admin_static', filename='milti.png') }}" alt="Пример режима Multi" class="img-fluid rounded border" style="max-height:220px; cursor: zoom-in;">
+              </a>
+              <div class="small text-muted mt-2">Откроется в новой вкладке</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card card-elev rounded-4 mt-3">
+    <div class="card-body">
+      <div class="d-flex align-items-start flex-column flex-md-row">
+        <div class="flex-grow-1">
+          <h5 class="card-title mb-1">Обновление сертификата / замена домена</h5>
+          <div class="text-muted">Пошаговая инструкция по запуску скрипта обновления</div>
+        </div>
+        <div class="d-grid d-md-inline-flex align-items-stretch align-items-md-center gap-2 mt-3 mt-md-0">
+          <button class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#updomainGuideModal">
+            Открыть подробную инструкцию
+          </button>
+        </div>
+      </div>
+      <div class="mt-3">
+        <div class="alert alert-warning" role="alert">
+          <div class="fw-semibold mb-1">Важные моменты:</div>
+          <ul class="mb-0">
+            <li>При смене домена убедитесь, что он привязан к DNS A‑записи и отвечает на <code>ping</code>.</li>
+            <li>После замены домена всем клиентам потребуется переподключиться по новой ссылке подписки.</li>
+            <li>Скрипт обновляет сертификаты, если указать текущий домен.</li>
+            <li>Если порт 80 закрыт, скрипт временно откроет его для certbot.</li>
+          </ul>
+        </div>
+        <div class="mb-2">Быстрый запуск на сервере (SSH) по порядку:</div>
+        <pre class="bg-body-tertiary p-3 rounded border"><code>cd /root/bot/
+chmod +x updomain.sh
+./updomain.sh</code></pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Updomain Guide -->
+  <div class="modal fade" id="updomainGuideModal" tabindex="-1" aria-labelledby="updomainGuideModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="updomainGuideModalLabel"><i class="bi bi-globe2 me-2"></i>Обновление сертификата / замена домена — подробная инструкция</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button>
+        </div>
+        <div class="modal-body">
+          <div class="alert alert-info" role="alert">
+            Скрипт <code>updomain.sh</code> автоматически подготовит окружение, запросит/обновит сертификаты (Let’s Encrypt) и перезапустит службы. Если порт 80 закрыт, он будет временно открыт для валидации certbot.
+          </div>
+
+          <h6 class="mb-2">1) Подготовка</h6>
+          <ul>
+            <li>Проверьте DNS A‑запись нового домена — должна указывать на IP этого сервера.</li>
+            <li>Убедитесь, что домен <em>резолвится</em> и отвечает на <code>ping</code>.</li>
+            <li>Убедитесь, что внешний порт <code>80/tcp</code> доступен из интернета (на время валидации).</li>
+          </ul>
+
+          <h6 class="mb-2">2) Вариант А — только обновить сертификат текущего домена</h6>
+          <div class="mb-2 small text-muted">Если домен не меняется, достаточно обновить сертификаты.</div>
+          <pre class="bg-body-tertiary p-3 rounded border position-relative"><code id="cmd-renew">cd /root/bot/
+chmod +x updomain.sh
+./updomain.sh</code><button type="button" class="btn btn-sm btn-outline-secondary position-absolute" style="top:8px; right:8px" data-copy-target="#cmd-renew">Копировать</button></pre>
+
+          <h6 class="mb-2 mt-4">3) Вариант B — смена домена</h6>
+          <div class="row g-2 align-items-end">
+            <div class="col-12 col-md-6">
+              <label class="form-label">Текущий домен</label>
+              <input type="text" class="form-control" id="oldDomain" placeholder="old.example.com">
+            </div>
+            <div class="col-12 col-md-6">
+              <label class="form-label">Новый домен</label>
+              <input type="text" class="form-control" id="newDomain" placeholder="new.example.com">
+            </div>
+          </div>
+          <div class="form-text mb-2">Скрипт запросит подтверждение и проведёт все шаги автоматически.</div>
+          <pre class="bg-body-tertiary p-3 rounded border position-relative"><code id="cmd-change">cd /root/bot/
+chmod +x updomain.sh
+./updomain.sh</code><button type="button" class="btn btn-sm btn-outline-secondary position-absolute" style="top:8px; right:8px" data-copy-target="#cmd-change">Копировать</button></pre>
+          <div class="small text-muted">Примечание: если скрипт поддерживает параметры доменов, укажите их согласно подсказкам скрипта.</div>
+
+          <h6 class="mb-2 mt-4">4) После выполнения</h6>
+          <ul>
+            <li>Перезапустите прокси/веб‑службы, если скрипт не сделал это сам (обычно делает).</li>
+            <li>Проверьте открытие <code>https://новый‑домен/</code> в браузере (сертификат должен быть валиден).</li>
+            <li>Сообщите пользователям о новой ссылке подписки. Старая перестанет работать при смене домена.</li>
+          </ul>
+
+          <div class="alert alert-warning" role="alert">
+            В случае ошибок проверьте логи certbot и nginx, а также корректность DNS A‑записи. Частая причина — домен ещё не обновился у DNS‑провайдера (подождите 5–15 минут).
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Закрыть</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  try {
+    if (location.hash === '#changeSecretPathModal') {
+      var modalEl = document.getElementById('changeSecretPathModal');
+      if (modalEl) {
+        var modal = new bootstrap.Modal(modalEl);
+        modal.show();
+      }
+    }
+  } catch (e) {
+    // ignore
+  }
+
+  // Copy buttons in Updomain modal
+  document.querySelectorAll('[data-copy-target]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var targetSel = this.getAttribute('data-copy-target');
+      try {
+        var el = document.querySelector(targetSel);
+        if (!el) return;
+        var text = el.textContent || el.innerText || '';
+        navigator.clipboard.writeText(text.trim());
+        this.textContent = 'Скопировано';
+        var self = this;
+        setTimeout(function(){ self.textContent = 'Копировать'; }, 1500);
+      } catch(e){}
+    });
+  });
+});
+</script>
+
+<!-- Modal: Change Secret Path -->
+<div class="modal fade" id="changeSecretPathModal" tabindex="-1" aria-labelledby="changeSecretPathModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="changeSecretPathModalLabel">
+          <i class="bi bi-shield-lock me-2"></i>Смена секретного пути входа в админку
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button>
+      </div>
+      <div class="modal-body">
+        <ol class="ps-3">
+          <li class="mb-3">
+            В веб-админке в разделе <strong>Настройки → Основные</strong> найдите параметр
+            <div class="mt-2">
+              <code>admin_secret_path</code><br>
+              <span class="text-muted">Секретный путь для входа в админку</span>
+            </div>
+            <div class="mt-2">
+              Укажите желаемое значение, например: <code>GfdyUiPosd</code>
+            </div>
+            <div class="mt-2">
+              Нажмите кнопку <strong>Сохранить</strong>.
+            </div>
+          </li>
+          <li class="mb-3">
+            На сервере откройте в текстовом редакторе файл
+            <code>/etc/nginx/conf.d/xuiweb.conf</code>
+          </li>
+          <li class="mb-3">
+            В /admin123/ измените на указанный вами ранее в admin_secret_path . Было:
+            <pre class="bg-body-tertiary p-3 rounded border"><code>location /admin123/ 
+    proxy_pass http://127.0.0.1:8181/admin123/;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+}
+}</code></pre>
+            Стало (подставьте свой путь, пример ниже):
+            <pre class="bg-body-tertiary p-3 rounded border"><code>location /GfdyUiPosd/ 
+    proxy_pass http://127.0.0.1:8181/GfdyUiPosd/;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+}
+}</code></pre>
+          </li>
+          <li class="mb-3">
+            Перезагрузите сервер полностью.
+          </li>
+          <li>
+            После перезагрузки веб-админка будет доступна по адресу:
+            <div class="mt-2">
+              <code>https://вашдомен.ru/GfdyUiPosd/</code>
+            </div>
+          </li>
+        </ol>
+        <div class="alert alert-info mt-3" role="alert">
+          Текущий секретный путь сейчас: <code>/{{ current_secret_path }}/</code>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Закрыть</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Server Parameters Explanation -->
+<div class="modal fade" id="serverParamsModal" tabindex="-1" aria-labelledby="serverParamsModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="serverParamsModalLabel">
+          <i class="bi bi-sliders me-2"></i>Параметры серверов: подробная инструкция
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button>
+      </div>
+      <div class="modal-body">
+        <div class="mb-3">
+          <span class="badge bg-secondary me-1">Авто</span>
+          <strong>Исключение из автораспределения</strong>
+          <div class="mt-2">
+            Этот параметр соответствует полю «Исключить из автораспределения» в карточке сервера.
+            Если <strong>Да</strong> — сервер <u>не участвует</u> в автоматическом выборе сервера для новых подписок и продлений в одиночном режиме.
+          </div>
+          <ul class="mt-2 mb-0">
+            <li>Отображается бейджем в списке серверов: <code>Авто: ✅</code> — участвует, <code>Авто: ❌</code> — исключён.</li>
+            <li>В логике распределения серверов такие узлы пропускаются при выборе лучшего сервера.</li>
+          </ul>
+        </div>
+
+        <div class="mb-3">
+          <span class="badge bg-info text-dark me-1">Лимит</span>
+          <strong>Лимит клиентов (max_clients)</strong>
+          <div class="mt-2">
+            Максимальное число активных клиентов на сервере. Если указано <code>0</code> — лимит отключён.
+            При достижении лимита сервер исключается из авто‑выбора до освобождения слотов.
+          </div>
+          <ul class="mt-2 mb-0">
+            <li>При выборе сервера учитывается текущее количество активных клиентов. Если оно <code>≥ лимита</code> — сервер пропускается.</li>
+            <li>В диагностике может помечаться как «полный» при превышении лимита.</li>
+          </ul>
+        </div>
+
+        <div class="mb-3">
+          <span class="badge bg-warning text-dark me-1">Приоритет</span>
+          <strong>Порядок выбора (priority)</strong>
+          <div class="mt-2">
+            Число, определяющее предпочтительность сервера при авто‑выборе. <strong>Меньше — выше приоритет.</strong>
+            Среди серверов с одинаковым приоритетом выбирается тот, где <u>меньше активных клиентов</u>.
+          </div>
+          <ul class="mt-2 mb-0">
+            <li>Используйте низкие значения для серверов, которые хотите нагружать в первую очередь.</li>
+            <li>Для второстепенных узлов — ставьте приоритет выше (например, 10, 20 и т.д.).</li>
+          </ul>
+          <div class="mt-3 p-3 border rounded-3 bg-body-tertiary">
+            <div class="fw-semibold mb-2">Пример выбора по приоритету и количеству клиентов</div>
+            <div class="small text-muted mb-2">Представим, что есть 3 сервера:</div>
+            <ul class="mb-2">
+              <li>Сервер А (Германия): <code>priority: 1</code>, клиентов: <code>50</code></li>
+              <li>Сервер Б (Нидерланды): <code>priority: 0</code>, клиентов: <code>200</code></li>
+              <li>Сервер В (Германия 2): <code>priority: 1</code>, клиентов: <code>25</code></li>
+            </ul>
+            <div class="mb-1">Как бот выберет сервер для нового клиента:</div>
+            <ol class="mb-2">
+              <li>Все три сервера доступны и не достигли лимита.</li>
+              <li>Сначала сравниваются приоритеты: <code>0</code>, <code>1</code>, <code>1</code>. Самый низкий — <strong>0</strong>, поэтому <em>Сервер Б</em> становится первым в списке, несмотря на 200 клиентов.</li>
+              <li>Далее сравниваются <em>Сервер А</em> и <em>Сервер В</em> (у обоих приоритет <code>1</code>). Срабатывает второй критерий — число клиентов: у <em>Сервера В</em> их меньше (<code>25 &lt; 50</code>), он будет следующим.</li>
+              <li>Итоговый отсортированный список: <code>[Сервер Б, Сервер В, Сервер А]</code>. Бот выбирает первый элемент — <em>Сервер Б</em>.</li>
+            </ol>
+            <div class="small text-muted mb-0">Как только Сервер Б станет недоступен или достигнет лимита, бот начнёт выбирать между серверами с приоритетом 1 и возьмёт из них тот, где меньше клиентов (Сервер В).</div>
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <span class="badge bg-success me-1">Локация</span>
+          <strong>Режим локаций (is_location)</strong>
+          <div class="mt-2">
+            Флаг, который включает сервер в <strong>мульти‑режим</strong> подписки. Когда пользователь активирует «Локации», его клиент создаётся/обновляется на <u>всех серверах</u> с отмеченной локацией.
+          </div>
+          <ul class="mt-2 mb-0">
+            <li>Используется для географического резервирования и переключения между узлами.</li>
+            <li>При выключении мульти‑режима клиенты удаляются с серверов‑локаций.</li>
+          </ul>
+        </div>
+
+        <div class="mb-2">
+          <span class="badge bg-primary me-1">Смена</span>
+          <strong>Доступен для смены (available_for_change)</strong>
+          <div class="mt-2">
+            Определяет, можно ли перевести пользователя на этот сервер вручную (из админки) или через бота.
+            Если выключено — сервер не будет отображаться в списке для смены.
+          </div>
+          <ul class="mt-2 mb-0">
+            <li>В админке список ограничивается только серверами, где включена «Смена».</li>
+            <li>В боте также скрываются недоступные для смены сервера.</li>
+          </ul>
+        </div>
+
+        <div class="alert alert-warning mt-4" role="alert">
+          <div class="fw-semibold mb-1">Важно: когда авто‑выбор невозможен</div>
+          <ul class="mb-0">
+            <li>Если <u>все</u> сервера исключены из авто (<code>Авто: ❌</code>) — новый клиент не сможет быть создан. В логах будет ошибка: «Не удалось выбрать сервер для новой подписки».</li>
+            <li>Если у всех серверов с авто достигнут лимит (<code>Лимит</code>) — также не удастся выбрать сервер. Пользователь увидит общее сообщение об ошибке создания пользователя.</li>
+          </ul>
+        </div>
+
+        <hr class="my-4">
+        <h6 class="mb-2">Примеры конфигураций</h6>
+        <div class="row g-3">
+          <div class="col-12 col-lg-6">
+            <div class="p-3 border rounded-3 h-100">
+              <div class="fw-semibold mb-2">A. Только автораспределение (без локаций)</div>
+              <ul class="mb-0">
+                <li>Сервер 1: Авто ✅, Лимит 20, Приоритет 0, Локация ❌, Смена ✅</li>
+                <li>Сервер 2: Авто ✅, Лимит 50, Приоритет 10, Локация ❌, Смена ✅</li>
+                <li>Сервер 3: Авто ❌ (исключён), Лимит 0, Приоритет 5, Локация ❌, Смена ✅</li>
+              </ul>
+              <div class="text-muted mt-2 small">Новые подписки попадут сначала на Сервер 1 (низкий приоритет), при заполнении — на Сервер 2. Сервер 3 всегда игнорируется из‑за <code>Авто: ❌</code>.</div>
+            </div>
+          </div>
+          <div class="col-12 col-lg-6">
+            <div class="p-3 border rounded-3 h-100">
+              <div class="fw-semibold mb-2">B. С локациями (multi‑режим)</div>
+              <ul class="mb-0">
+                <li>Сервер A: Авто ❌, Локация ✅, Смена ❌ (чистая локация)</li>
+                <li>Сервер B: Авто ❌, Локация ✅, Смена ❌ (чистая локация)</li>
+                <li>Сервер C: Авто ✅, Лимит 50, Приоритет 5, Локация ❌, Смена ✅ (кандидат в основной)</li>
+              </ul>
+              <div class="text-muted mt-2 small">Основной сервер в multi выбирается тем же алгоритмом, что и в one, но среди узлов с <code>Авто: ✅</code>, <code>Локация: ❌</code>, <code>Смена: ✅</code> (в этом примере — C). Клиент создаётся на C, а копии — на A и B. Для серверов‑локаций достаточно включить только флаг <code>Локация: ✅</code>; параметры «Авто» и «Смена» на включение в multi не влияют. При выключении «Локаций» останется только C.</div>
+            </div>
+          </div>
+          <div class="col-12">
+            <div class="p-3 border rounded-3">
+              <div class="fw-semibold mb-2">C. Рискованная конфигурация (приведёт к ошибкам)</div>
+              <ul>
+                <li>Все сервера: Авто ❌ — нет узлов для авто‑выбора → ошибка выбора сервера.</li>
+                <li>Авто ✅ только на серверах с уже достигнутым лимитом — все «полные» → ошибка выбора сервера.</li>
+              </ul>
+              <div class="text-muted small mb-0">Следите, чтобы хотя бы один сервер участвовал в авто и имел свободные слоты по лимиту.</div>
+            </div>
+          </div>
+        </div>
+
+        <hr class="my-4">
+        <h6 class="mb-2">Практика: как настроить режимы</h6>
+        <div class="row g-3">
+          <div class="col-12 col-lg-6">
+            <div class="p-3 border rounded-3 h-100">
+              <div class="fw-semibold mb-2">Режим one (автораспределение + ручная смена)</div>
+              <ol class="mb-0">
+                <li class="mb-2">В разделе «Настройки → Серверы» убедитесь, что есть хотя бы один сервер с:
+                  <div class="mt-1"><code>Авто: ✅</code>, <code>Локация: ❌</code>, <code>Смена: ✅</code>.</div>
+                </li>
+                <li class="mb-2">Настройте <strong>Приоритет</strong> и <strong>Лимит</strong>:
+                  <ul class="mb-0">
+                    <li>Меньший приоритет → выбирается раньше.</li>
+                    <li>Достигнутый лимит исключает сервер из выбора, пока не освободятся слоты.</li>
+                  </ul>
+                </li>
+                <li class="mb-2">Сервера, которые не должны участвовать в авто‑выборе, пометьте <code>Авто: ❌</code>.</li>
+                <li class="mb-2">Ручная смена сервера: оставьте <code>Смена: ✅</code> только у тех серверов, которые можно выбрать вручную (в админке/боте они будут видны).</li>
+                <li class="mb-0">Итог: новые подписки распределяются автоматически по лучшему серверу (<em>приоритет → меньше клиентов</em>), администратор может вручную перевести пользователя на любой сервер со <code>Смена: ✅</code>.</li>
+              </ol>
+            </div>
+          </div>
+          <div class="col-12 col-lg-6">
+            <div class="p-3 border rounded-3 h-100">
+              <div class="fw-semibold mb-2">Режим multi (локации)</div>
+              <ol class="mb-0">
+                <li class="mb-2">Отметьте сервера‑локации флажком <code>Локация: ✅</code>. Копии клиента будут создаваться/обновляться на всех таких серверах.</li>
+                <li class="mb-2">Подберите <strong>основной сервер</strong> для режима multi:
+                  <div class="mt-1">Он выбирается тем же алгоритмом, что и в <em>one</em>, но только из серверов с <code>Авто: ✅</code>, <code>Локация: ❌</code>, <code>Смена: ✅</code>. Если таких нет, берётся лучший доступный.</div>
+                  <div class="mt-1"><span class="badge bg-secondary">Памятка</span> основной для multi должен выглядеть так: <code>Авто: ✅</code> <code>Локация: ❌</code> <code>Смена: ✅</code>.</div>
+                </li>
+                <li class="mb-2">При создании/включении multi клиент создаётся на основном сервере и копируется на все сервера с <code>Локация: ✅</code> (выполняется параллельно).</li>
+                <li class="mb-2">При продлении в multi срок продлевается на всех серверах‑локациях, а также на основном (если он не помечен как локация).</li>
+                <li class="mb-0 text-muted small">Примечание: при создании копий на локациях лимиты сейчас не проверяются. Если важно, держите запас по слотам на локациях.</li>
+              </ol>
+            </div>
+          </div>
+        </div>
+
+        <hr class="my-4">
+        <h6 class="mb-2">Где настраивать</h6>
+        <ul class="mb-0">
+          <li>Откройте: <em>Настройки → Серверы</em> → выберите сервер → «Редактировать».</li>
+          <li>Поля соответствуют:
+            <ul>
+              <li>«Исключить из автораспределения» → <code>Авто</code></li>
+              <li>«Лимит клиентов (0 = без лимита)» → <code>Лимит</code></li>
+              <li>«Приоритет (меньше = выше)» → <code>Приоритет</code></li>
+              <li>«Локация (для мульти‑сервера)» → <code>Локация</code></li>
+              <li>«Доступен для смены» → <code>Смена</code></li>
+            </ul>
+          </li>
+        </ul>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Закрыть</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Payments Guide -->
+<div class="modal fade" id="paymentsGuideModal" tabindex="-1" aria-labelledby="paymentsGuideModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="paymentsGuideModalLabel">
+          <i class="bi bi-credit-card me-2"></i>Инструкция: методы оплаты
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button>
+      </div>
+      <div class="modal-body">
+        <div class="alert alert-info" role="alert">
+          Включение/выключение методов оплаты и ввод ключей выполняется в разделе <em>Настройки → Основные → Методы оплаты</em>.
+        </div>
+
+        <h6 class="mt-2">1) YooKassa</h6>
+        <ol class="ps-3">
+          <li>Зарегистрируйте магазин в YooKassa. В личном кабинете получите <strong>Shop ID</strong> и <strong>Secret Key</strong>.</li>
+          <li>В личном кабинете YooKassa перейдите в раздел <strong>Интеграции - HTTP Уведомления</strong> и добавьте URL:
+            <div class="mt-2">
+              <code>https://доменбота.ru/yookassa/webhook</code>
+            </div>
+            <div class="text-muted small mt-1">Рекомендуется отметить все галочки для типов уведомлений.</div>
+          </li>
+          <li>В админке откройте <em>Настройки → Основные → Методы оплаты</em> и заполните поля:
+            <ul>
+              <li><code>yookassa_shop_id</code> — ID магазина</li>
+              <li><code>yookassa_secret_key</code> — секретный ключ</li>
+            </ul>
+          </li>
+          <li>Включите переключатель «Показывать метод оплаты YooKassa».</li>
+          <li>Сохраните настройки. Теперь при оплате пользователю будет предложен YooKassa.</li>
+        </ol>
+
+        <h6 class="mt-3">2) Platega</h6>
+        <ol class="ps-3">
+          <li>Перейдите на сайт Platega и зарегистрируйтесь.</li>
+          <li>Свяжитесь с менеджером для получения ключей доступа:
+            <ul>
+              <li><code>Platega: MerchantId</code> — ID мерчанта</li>
+              <li><code>Platega: API Secret</code> — секретный ключ API</li>
+            </ul>
+          </li>
+          <li>После успешного получения ключей добавьте вебхук (Callback URL) в личном кабинете Platega:
+            <div class="mt-2">
+              <code>https://доменбота.ru/platega/callback</code>
+            </div>
+            <div class="text-muted small mt-1">Замените домен на ваш собственный, если используете другой.</div>
+          </li>
+          <li>В админке откройте <em>Настройки → Основные → Методы оплаты</em> и заполните полученные ключи.</li>
+          <li>Настройте методы оплаты в поле <code>platega_enabled_methods</code>:
+            <div class="mt-2">
+              <div class="small text-muted mb-1">Доступные методы (JSON массив):</div>
+              <ul class="small mb-2">
+                <li><code>2</code> — СБП</li>
+                <li><code>10</code> — Карты RUB</li>
+                <li><code>11</code> — Карточный эквайринг</li>
+                <li><code>12</code> — Международный эквайринг</li>
+                <li><code>13</code> — Криптовалюта</li>
+              </ul>
+              <div class="small text-muted mb-1">Примеры:</div>
+              <ul class="small mb-0">
+                <li>Только СБП: <code>[2]</code></li>
+                <li>СБП и Карты RUB: <code>[2, 10]</code></li>
+              </ul>
+            </div>
+            <div class="alert alert-warning mt-2 mb-0 py-2 px-3" style="font-size: 0.875rem;">
+              <strong>⚠️ Внимание:</strong> Изменение набора методов Platega выполняется через персонального менеджера. Если нужен новый метод, просто напишите ему.
+            </div>
+          </li>
+          <li>Включите переключатель «Показывать метод оплаты Platega».</li>
+          <li>Сохраните настройки. Теперь при оплате пользователю будет предложен Platega.</li>
+        </ol>
+
+        <h6 class="mt-3">3) TG Star (звёзды Telegram)</h6>
+        <div class="mb-2">
+          Ничего дополнительно настраивать не требуется — платеж идёт звёздами с баланса в Telegram, поступления — на баланс бота. Просто включите метод «TG Star» в настройках.
+        </div>
+
+        <h6 class="mt-3">4) CryptoBot</h6>
+        <ol class="ps-3">
+          <li>Откройте бота <a href="https://t.me/CryptoBot" target="_blank" rel="noopener">@CryptoBot</a> → <strong>Crypto Pay</strong> → <strong>Создать приложение</strong> → получите <strong>API Token</strong>.</li>
+          <li>В админке укажите <code>cryptobot_token</code> и включите «Показывать метод оплаты CryptoBot».</li>
+          <li>Сохраните. Счета создаются ботом автоматически, статус проверяется в фоне и по кнопке «Проверить платеж».</li>
+        </ol>
+
+        <h6 class="mt-3">5) YooMoney</h6>
+        <div class="mb-2">Поддерживаются P2P платежи и карта. Настройка включает OAuth‑токен и HTTP‑уведомления (webhook).</div>
+        <div class="alert alert-warning" role="alert">
+          Важно: настройка YooMoney может быть сложной для неопытных пользователей и требует дополнительного изучения (документация YooMoney, руководства и видео на YouTube).
+        </div>
+        <ol class="ps-3">
+          <li>
+            Создайте OAuth‑приложение в YooMoney:
+            <div class="mt-1"><a href="https://yoomoney.ru/settings/oauth-services" target="_blank" rel="noopener">Настройки OAuth‑сервисов</a></div>
+          </li>
+          <li class="mt-2">Сформируйте ссылку авторизации (в браузере):
+            <pre class="bg-body-tertiary p-3 rounded border"><code>https://yoomoney.ru/oauth/authorize?client_id=CLIENT_ID&response_type=code&redirect_uri=REDIRECT_URI&scope=account-info operation-history operation-details payment-shop</code></pre>
+            После логина и подтверждения прав скопируйте параметр <code>code</code> из адресной строки.
+          </li>
+          <li>Обменяйте code на токен (в <b>cmd.exe</b>, не PowerShell):
+            <pre class="bg-body-tertiary p-3 rounded border"><code>curl -X POST https://yoomoney.ru/oauth/token ^
+-H "Content-Type: application/x-www-form-urlencoded" ^
+-d "code=ВАШ_CODE&client_id=ВАШ_CLIENT_ID&grant_type=authorization_code&redirect_uri=ВАШ_REDIRECT_URI"</code></pre>
+            В ответе будет <code>access_token</code> — это и есть <strong>yoomoney_token</strong>.
+          </li>
+          <li>В админке заполните поля:
+            <ul>
+              <li><code>yoomoney_token</code> — OAuth токен</li>
+              <li><code>yoomoney_account</code> — номер вашего кошелька YooMoney</li>
+              <li><code>yoomoney_notification_secret</code> — секрет для верификации уведомлений</li>
+            </ul>
+          </li>
+          <li>Настройте HTTP‑уведомления (webhook) в YooMoney:
+            <div><a href="https://yoomoney.ru/transfer/myservices/http-notification?lang=ru" target="_blank" rel="noopener">Страница настроек HTTP‑уведомлений</a></div>
+            Укажите URL: <code>https://доменбота.ru/yoomoney/</code>
+          </li>
+          <li>Убедитесь, что ваш веб‑сервер проксирует <code>/yoomoney/</code> на локальный сервис (по умолчанию aiohttp слушает на 8081). Например: <code>127.0.0.1:8081/yoomoney</code>.</li>
+          <li>Включите переключатель «Показывать метод оплаты YooMoney» и сохраните.</li>
+        </ol>
+
+        <div class="alert alert-secondary" role="alert">
+          Подсказка: для тестирования платежей можно включать/выключать методы оплаты в настройках и проверять кнопки в боте в разделе оплаты.
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Закрыть</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Migration Guide -->
+<div class="modal fade" id="migrationGuideModal" tabindex="-1" aria-labelledby="migrationGuideModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="migrationGuideModalLabel">
+          <i class="bi bi-arrow-left-right me-2"></i>Инструкция: миграция пользователей между серверами
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button>
+      </div>
+      <div class="modal-body">
+        <ol class="ps-3">
+          <li class="mb-3">
+            Откройте раздел <strong>Миграция</strong> и выберите:
+            <ul>
+              <li><strong>Откуда</strong> — текущий (старый) сервер;</li>
+              <li><strong>Куда</strong> — целевой (новый) сервер.</li>
+            </ul>
+          </li>
+          <li class="mb-3">
+            Важно: <u>не удаляйте старый сервер до миграции</u>. Если удалить сервер заранее, пользователей с него перенести будет невозможно.
+          </li>
+          <li class="mb-3">
+            Условия успешной миграции:
+            <ul>
+              <li>Новый сервер должен быть <strong>доступен для смены</strong> (параметр «Смена» = Да).</li>
+              <li>На новом сервере <strong>не должно быть лимита</strong> по клиентам (или свободные слоты должны оставаться). Иначе часть пользователей может не перенестись.</li>
+              <li>Миграция затрагивает <strong>только основной сервер</strong> пользователя (режим one). <u>Локации</u> (multi‑режим) в миграции не участвуют.</li>
+            </ul>
+          </li>
+          <li class="mb-3">
+            В поле сообщения можно добавить текст, который пользователи получат после переноса (например, инструкции обновить конфигурацию в клиенте).
+          </li>
+          <li class="mb-3">
+            Запустите миграцию. Процесс идёт пакетами и отображается в задачах. Пользователи получат сообщение о переносе.
+          </li>
+        </ol>
+
+        <div class="alert alert-warning" role="alert">
+          Если новый сервер недоступен для смены или на нём стоит лимит, часть переносов завершится ошибкой. Проверьте параметры <em>Смена</em> и <em>Лимит</em> у целевого сервера перед запуском.
+        </div>
+
+        <div class="alert alert-info" role="alert">
+          После успешной миграции старые записи на предыдущем сервере будут удалены автоматически, а в базе данных обновится основной сервер каждого перенесённого пользователя.
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Закрыть</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Texts and News HTML Guide -->
+<div class="modal fade" id="textsAndNewsModal" tabindex="-1" aria-labelledby="textsAndNewsModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="textsAndNewsModalLabel">
+          <i class="bi bi-type me-2"></i>Редактирование текстов и отправка новостей — HTML‑теги
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button>
+      </div>
+      <div class="modal-body">
+        <p class="mb-3">Чтобы красиво оформить сообщения в боте и в рассылках, используйте HTML‑теги. Поддерживаются: <code>b</code>, <code>strong</code>, <code>i</code>, <code>em</code>, <code>u</code>, <code>ins</code>, <code>s</code>, <code>strike</code>, <code>del</code>, <code>code</code>, <code>pre</code>, <code>a</code>, <code>tg-spoiler</code>, <code>blockquote</code>.</p>
+        <div class="alert alert-info">Поддержка HTML распространяется на: тексты в разделе «Тексты» и контент рассылок (новости). Перед отправкой новости HTML автоматически очищается от неподдерживаемых конструкций.</div>
+
+        <div class="row g-3">
+          <div class="col-12 col-md-6">
+            <div class="p-3 border rounded-3 h-100">
+              <div class="fw-semibold mb-2">🎯 Примеры тегов</div>
+              <div class="small text-muted mb-2">Нажмите, чтобы скопировать</div>
+              <pre class="bg-body-tertiary p-3 rounded border mb-2"><code>&lt;b&gt;Жирный&lt;/b&gt;
+&lt;i&gt;Курсив&lt;/i&gt;
+&lt;s&gt;Зачёркнуто&lt;/s&gt;
+&lt;u&gt;Подчёркнуто&lt;/u&gt;
+&lt;code&gt;код&lt;/code&gt;
+&lt;blockquote&gt;Цитата&lt;/blockquote&gt;
+&lt;tg-spoiler&gt;Скрытый текст&lt;/tg-spoiler&gt;
+&lt;a href="https://example.com"&gt;Ссылка&lt;/a&gt;</code></pre>
+              <div class="text-muted small">Можно комбинировать: например, <code>&lt;i&gt;&lt;b&gt;Жирный курсив&lt;/b&gt;&lt;/i&gt;</code></div>
+            </div>
+          </div>
+          <div class="col-12 col-md-6">
+            <div class="p-3 border rounded-3 h-100">
+              <div class="fw-semibold mb-2">🧩 Как это выглядит</div>
+              <div>Внимание! Акция <b>до 25 числа</b></div>
+              <div><i>Курсив</i> и <b>жирный</b> вместе</div>
+              <div><s>Зачёркнуто</s>, <u>подчёркнуто</u></div>
+              <div><code>код</code></div>
+              <blockquote>Цитата</blockquote>
+              <div><tg-spoiler>Скрытый текст</tg-spoiler></div>
+              <div><a href="https://site.ru">Сайт</a></div>
+            </div>
+          </div>
+        </div>
+
+        <hr class="my-4">
+
+        <div class="row g-3">
+          <div class="col-12 col-lg-6">
+            <div class="p-3 border rounded-3 h-100">
+              <div class="fw-semibold mb-2">🛠 Редактирование текстов (Настройки → Тексты)</div>
+              <ul class="mb-2">
+                <li><code>text_welcome_message</code>: Приветствие пользователя. Пример:
+                  <pre class="bg-body-tertiary p-3 rounded border"><code>Добро пожаловать, &lt;b&gt;{user_name}&lt;/b&gt; в {project_name}! 🎉</code></pre>
+                </li>
+                <li><code>text_subscription_info</code>: Информация о подписке. Пример:
+                  <pre class="bg-body-tertiary p-3 rounded border"><code>Статус: &lt;b&gt;{status}&lt;/b&gt;\nДействует до: &lt;code&gt;{expiry_date}&lt;/code&gt;\nЛимит устройств: &lt;b&gt;{limit_ip}&lt;/b&gt;</code></pre>
+                  <small class="text-muted">Доступные плейсхолдеры: <code>{status}</code>, <code>{expiry_date}</code>, <code>{sub_link}</code>, <code>{limit_ip}</code></small>
+                </li>
+                <li><code>text_trial_success</code>: Успешная выдача триала. Пример:
+                  <pre class="bg-body-tertiary p-3 rounded border"><code>🎁 Триал на &lt;b&gt;{days}&lt;/b&gt; дней выдан!\nВаша ссылка: &lt;code&gt;{sub_link}&lt;/code&gt;</code></pre>
+                </li>
+                <li><code>text_referral_program</code>: Реферальная программа. Пример:
+                  <pre class="bg-body-tertiary p-3 rounded border"><code>Приглашайте друзей и получайте бонусы!\nВаш ID: &lt;code&gt;{user_id}&lt;/code&gt;</code></pre>
+                </li>
+              </ul>
+              <div class="alert alert-warning small mb-0">Используйте фигурные скобки {placeholders} строго по назначению. Неверные или отсутствующие плейсхолдеры могут привести к ошибкам форматирования.</div>
+            </div>
+          </div>
+          <div class="col-12 col-lg-6">
+            <div class="p-3 border rounded-3 h-100">
+              <div class="fw-semibold mb-2">📢 Отправка новости (через Пользователи)</div>
+              <ol class="mb-2">
+                <li>Выберите получателей на странице «Пользователи».</li>
+                <li>Нажмите «Отправить новость», вставьте текст с HTML‑оформлением.</li>
+                <li>При необходимости добавьте кнопки «Продлить» и «Реферальная программа».</li>
+                <li>Отправьте — система разошлёт сообщения параллельно.</li>
+              </ol>
+              <div class="mb-2">Пример текста новости:
+                <pre class="bg-body-tertiary p-3 rounded border"><code>🔥 &lt;b&gt;Обновление сервиса&lt;/b&gt;\n
+✅ Теперь доступна &lt;u&gt;авторегистрация&lt;/u&gt; и &lt;b&gt;новые локации&lt;/b&gt;!\n
+Подробнее: &lt;a href="https://example.com"&gt;сайт&lt;/a&gt;</code></pre>
+              </div>
+              <div class="alert alert-info small mb-0">Перед отправкой HTML очищается: поддерживаются только безопасные теги. Списки и заголовки автоматически приводятся к читаемому виду.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="alert alert-secondary mt-3" role="alert">
+          <div class="fw-semibold mb-1">Как потренироваться</div>
+          <ul class="mb-0">
+            <li>Выберите только себя в списке «Пользователи» и отправьте новость — так вы увидите, как сообщение придёт вам в Telegram.</li>
+            <li>Или разверните бота локально по инструкции «Запуск бота на PC (Windows 10+)» на этой странице и тестируйте рассылки в безопасной среде.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Закрыть</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Local Run on Windows -->
+<div class="modal fade" id="localRunModal" tabindex="-1" aria-labelledby="localRunModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="localRunModalLabel">
+          <i class="bi bi-pc-display me-2"></i>Запуск бота на PC (Windows 10+)
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button>
+      </div>
+      <div class="modal-body">
+        <ol class="ps-3">
+          <li class="mb-3">
+            Скачайте и установите Python 3.9+.
+            <div class="mt-2">
+              <a href="https://www.python.org/downloads/release/python-3123/" target="_blank" rel="noopener noreferrer">Скачать Python 3.12.3</a>
+            </div>
+            <ul class="mt-2">
+              <li>При установке поставьте галочку: <strong>Add Python.exe to PATH</strong></li>
+              <li>Нажмите <strong>Install Now</strong></li>
+            </ul>
+          </li>
+          <li class="mb-3">
+            Скачайте архив локального запуска и распакуйте.
+            <div class="mt-2">
+              <a href="{{ url_for('admin.download_local_zip') }}">3xuistorelocal.zip</a>
+            </div>
+          </li>
+          <li class="mb-3">
+            В исходный код, в папку <code>bot</code>, добавьте два файла: <code>install_3xuistore.bat</code> и <code>start.bat</code>.
+            <div class="text-muted">(Можно запускать прямо с рабочего стола)</div>
+          </li>
+          <li class="mb-3">
+            Запустите <code>install_3xuistore.bat</code> и дождитесь окончания установки.
+          </li>
+          <li class="mb-3">
+            Запустите <code>start.bat</code>.
+          </li>
+          <li class="mb-3">
+            Готово — бот запущен локально.
+            <div class="mt-2">
+              Веб‑админка: <code>http://127.0.0.1:8181/admin123/</code>
+            </div>
+            <div class="mt-2">
+              Страница автоподключения: <code>http://127.0.0.1:8282/sub/вашuuid</code>
+              <div class="text-muted">Скопируйте ваш UUID из раздела «Пользователи» и замените <code>вашuuid</code> в ссылке.</div>
+            </div>
+          </li>
+        </ol>
+
+        <div class="alert alert-warning" role="alert">
+          Автоподключение на ПК не работает — клиентским приложениям требуется HTTPS.
+        </div>
+
+        <div class="alert alert-info" role="alert">
+          Создайте тестового бота в Telegram и добавьте его токен в веб‑админку. После этого закройте все окна Command Prompt и запустите всё заново — бот заработает в Telegram.
+        </div>
+
+        <div class="alert alert-secondary" role="alert">
+          Можно добавлять сервера — они будут работать и создавать клиентов. Но кнопка «Подключиться» в боте не будет работать, так как запуск локальный.
+        </div>
+
+        <div class="alert alert-danger" role="alert">
+          Не вставляйте сюда токен вашего основного бота! Используйте только тестового.
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Закрыть</button>
+      </div>
+    </div>
+  </div>
+ 
+
+{% endblock %}

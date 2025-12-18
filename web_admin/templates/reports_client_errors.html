@@ -1,0 +1,319 @@
+{% extends "base.html" %}
+
+{% block title %}Ошибки восстановления клиента - Отчеты{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+        <h1 class="h2">Ошибки восстановления клиента</h1>
+        <div class="d-flex gap-2">
+            <a href="{{ url_for('admin.reports_index') }}" class="btn btn-outline-secondary">
+                <i class="bi bi-arrow-left"></i> Назад к отчетам
+            </a>
+        </div>
+    </div>
+
+    <!-- Статистика -->
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-body">
+                    <h5 class="card-title">Всего ошибок</h5>
+                    <h2 class="text-primary">{{ stats.total or 0 }}</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-body">
+                    <h5 class="card-title">Восстановлено</h5>
+                    <h2 class="text-success">{{ stats.recovered or 0 }}</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-body">
+                    <h5 class="card-title">Ожидают восстановления</h5>
+                    <h2 class="text-warning">{{ stats.pending or 0 }}</h2>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Предупреждение -->
+    <div class="alert alert-warning d-flex align-items-start mb-4" role="alert">
+        <i class="bi bi-exclamation-triangle-fill me-2" style="font-size: 1.25rem;"></i>
+        <div>
+            <strong>Внимание!</strong> Данные об ошибках могут не соответствовать действительности и требуют перепроверки.
+        </div>
+    </div>
+
+    <!-- Таблица ошибок -->
+    <div class="card">
+        <div class="card-header">
+            <h5 class="mb-0">Список ошибок</h5>
+        </div>
+        <div class="card-body">
+            {% if errors %}
+                <div class="table-responsive">
+                    <table class="table table-striped table-hover" id="errorsTable">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Telegram ID</th>
+                                <th>Username</th>
+                                <th>Email</th>
+                                <th>Сервер</th>
+                                <th>Тип ошибки</th>
+                                <th>Сообщение</th>
+                                <th>Дата создания</th>
+                                <th>Статус восстановления</th>
+                                <th>Действия</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for error in errors %}
+                            <tr data-error-id="{{ error.id }}">
+                                <td>{{ error.id }}</td>
+                                <td>
+                                    <a href="{{ url_for('admin.user_details', telegram_id=error.telegram_id) }}" 
+                                       class="text-decoration-none">
+                                        {{ error.telegram_id }}
+                                    </a>
+                                </td>
+                                <td>{{ error.username or '—' }}</td>
+                                <td>
+                                    <code class="small">{{ error.xui_client_email or error.client_uuid or '—' }}</code>
+                                </td>
+                                <td>
+                                    <span class="badge bg-secondary">{% if error.server_name %}{{ error.server_name }}{% else %}ID: {{ error.server_id }}{% endif %}</span>
+                                </td>
+                                <td>
+                                    <span class="badge bg-danger">{{ error.error_type or '—' }}</span>
+                                </td>
+                                <td>
+                                    <span class="text-muted small" title="{{ error.error_message }}">
+                                        {{ (error.error_message or '—')[:50] }}{% if error.error_message and error.error_message|length > 50 %}...{% endif %}
+                                    </span>
+                                </td>
+                                <td>
+                                    <small class="text-muted">{{ error.created_at[:19] if error.created_at else '—' }}</small>
+                                </td>
+                                <td>
+                                    {% if error.recovery_status == 'success' %}
+                                        <span class="badge bg-success">
+                                            <i class="bi bi-check-circle"></i> Восстановлено
+                                        </span>
+                                        {% if error.recovered_at %}
+                                            <br><small class="text-muted">{{ error.recovered_at[:19] }}</small>
+                                        {% endif %}
+                                    {% elif error.recovery_status == 'failed' %}
+                                        <span class="badge bg-danger">
+                                            <i class="bi bi-x-circle"></i> Ошибка восстановления
+                                        </span>
+                                    {% else %}
+                                        <span class="badge bg-warning">
+                                            <i class="bi bi-clock"></i> Ожидает
+                                        </span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if error.recovery_status != 'success' %}
+                                        <button class="btn btn-sm btn-primary recover-btn" 
+                                                data-error-id="{{ error.id }}"
+                                                data-telegram-id="{{ error.telegram_id }}"
+                                                data-server-name="{{ error.server_name or 'Unknown' }}"
+                                                data-bs-toggle="modal" 
+                                                data-bs-target="#recoverModal">
+                                            <i class="bi bi-arrow-clockwise"></i> Восстановить
+                                        </button>
+                                    {% else %}
+                                        <span class="text-muted small">Уже восстановлено</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <div class="alert alert-info">
+                    <i class="bi bi-info-circle"></i> Ошибок восстановления не найдено.
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Модальное окно для восстановления -->
+<div class="modal fade" id="recoverModal" tabindex="-1" aria-labelledby="recoverModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="recoverModalLabel">
+                    <i class="bi bi-arrow-clockwise"></i> Восстановление клиента
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button>
+            </div>
+            <div class="modal-body">
+                <div id="recoverModalContent">
+                    <p>Вы уверены, что хотите восстановить клиента на сервере <strong id="recoverServerName"></strong>?</p>
+                    <p class="text-muted small">
+                        <strong>Telegram ID:</strong> <span id="recoverTelegramId"></span><br>
+                        <strong>ID ошибки:</strong> <span id="recoverErrorId"></span>
+                    </p>
+                    <div class="alert alert-warning">
+                        <i class="bi bi-exclamation-triangle"></i> 
+                        Это действие попытается создать клиента на указанном сервере с текущими данными подписки.
+                    </div>
+                </div>
+                <div id="recoverModalLoading" class="text-center d-none">
+                    <div class="spinner-border text-primary mb-3" role="status">
+                        <span class="visually-hidden">Загрузка...</span>
+                    </div>
+                    <p>Восстановление клиента...</p>
+                </div>
+                <div id="recoverModalSuccess" class="d-none">
+                    <div class="alert alert-success">
+                        <i class="bi bi-check-circle"></i> 
+                        <strong>Успешно!</strong> Клиент успешно восстановлен на сервере.
+                    </div>
+                </div>
+                <div id="recoverModalError" class="d-none">
+                    <div class="alert alert-danger">
+                        <i class="bi bi-x-circle"></i> 
+                        <strong>Ошибка!</strong> <span id="recoverErrorText"></span>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" id="recoverModalCloseBtn">Закрыть</button>
+                <button type="button" class="btn btn-primary" id="recoverModalConfirmBtn">
+                    <i class="bi bi-arrow-clockwise"></i> Восстановить
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const recoverModal = new bootstrap.Modal(document.getElementById('recoverModal'));
+    let currentErrorId = null;
+    
+    // Обработчик клика по кнопке восстановления
+    document.querySelectorAll('.recover-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            currentErrorId = this.getAttribute('data-error-id');
+            const telegramId = this.getAttribute('data-telegram-id');
+            const serverName = this.getAttribute('data-server-name');
+            
+            document.getElementById('recoverErrorId').textContent = currentErrorId;
+            document.getElementById('recoverTelegramId').textContent = telegramId;
+            document.getElementById('recoverServerName').textContent = serverName;
+            
+            // Сбрасываем состояние модального окна
+            document.getElementById('recoverModalContent').classList.remove('d-none');
+            document.getElementById('recoverModalLoading').classList.add('d-none');
+            document.getElementById('recoverModalSuccess').classList.add('d-none');
+            document.getElementById('recoverModalError').classList.add('d-none');
+            document.getElementById('recoverModalConfirmBtn').disabled = false;
+            document.getElementById('recoverModalCloseBtn').textContent = 'Закрыть';
+        });
+    });
+    
+    // Обработчик подтверждения восстановления
+    document.getElementById('recoverModalConfirmBtn').addEventListener('click', async function() {
+        if (!currentErrorId) return;
+        
+        const btn = this;
+        const loadingDiv = document.getElementById('recoverModalLoading');
+        const contentDiv = document.getElementById('recoverModalContent');
+        const successDiv = document.getElementById('recoverModalSuccess');
+        const errorDiv = document.getElementById('recoverModalError');
+        const errorText = document.getElementById('recoverErrorText');
+        const closeBtn = document.getElementById('recoverModalCloseBtn');
+        
+        // Показываем загрузку
+        contentDiv.classList.add('d-none');
+        loadingDiv.classList.remove('d-none');
+        successDiv.classList.add('d-none');
+        errorDiv.classList.add('d-none');
+        btn.disabled = true;
+        
+        try {
+            const response = await fetch(`{{ url_for('admin.api_recover_client', error_id=0) }}`.replace('/0', '/' + currentErrorId), {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest'
+                }
+            });
+            
+            const data = await response.json();
+            
+            if (data.success) {
+                // Успех
+                loadingDiv.classList.add('d-none');
+                successDiv.classList.remove('d-none');
+                closeBtn.textContent = 'Закрыть';
+                
+                // Обновляем строку в таблице
+                const row = document.querySelector(`tr[data-error-id="${currentErrorId}"]`);
+                if (row) {
+                    const statusCell = row.cells[8];
+                    const actionCell = row.cells[9];
+                    statusCell.innerHTML = '<span class="badge bg-success"><i class="bi bi-check-circle"></i> Восстановлено</span><br><small class="text-muted">' + new Date().toISOString().slice(0, 19) + '</small>';
+                    actionCell.innerHTML = '<span class="text-muted small">Уже восстановлено</span>';
+                }
+                
+                // Обновляем статистику (можно перезагрузить страницу или обновить через AJAX)
+                setTimeout(() => {
+                    location.reload();
+                }, 2000);
+            } else {
+                // Ошибка
+                loadingDiv.classList.add('d-none');
+                errorDiv.classList.remove('d-none');
+                errorText.textContent = data.error || 'Неизвестная ошибка';
+                btn.disabled = false;
+            }
+        } catch (error) {
+            loadingDiv.classList.add('d-none');
+            errorDiv.classList.remove('d-none');
+            errorText.textContent = 'Ошибка сети: ' + error.message;
+            btn.disabled = false;
+        }
+    });
+    
+    // Сброс состояния при закрытии модального окна
+    document.getElementById('recoverModal').addEventListener('hidden.bs.modal', function() {
+        document.getElementById('recoverModalContent').classList.remove('d-none');
+        document.getElementById('recoverModalLoading').classList.add('d-none');
+        document.getElementById('recoverModalSuccess').classList.add('d-none');
+        document.getElementById('recoverModalError').classList.add('d-none');
+        document.getElementById('recoverModalConfirmBtn').disabled = false;
+        document.getElementById('recoverModalCloseBtn').textContent = 'Закрыть';
+        currentErrorId = null;
+    });
+});
+</script>
+
+<style>
+@media (max-width: 768px) {
+    .table-responsive {
+        font-size: 0.875rem;
+    }
+    .table th,
+    .table td {
+        padding: 0.5rem 0.25rem;
+    }
+    .btn-sm {
+        padding: 0.25rem 0.5rem;
+        font-size: 0.75rem;
+    }
+}
+</style>
+{% endblock %}
+

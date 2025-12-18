@@ -1,0 +1,265 @@
+{% extends "base.html" %}
+
+{% block title %}Детали задачи - Админ панель{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="h3 mb-0">
+            {% if task_type == 'news' %}
+                📢 Детали отправки новости
+            {% elif task_type == 'location_check' %}
+                📍 Детали проверки новых локаций
+            {% else %}
+                🔄 Детали миграции
+            {% endif %}
+        </h1>
+        <a href="{{ url_for('admin.tasks_list') }}" class="btn btn-outline-secondary">← Назад к списку</a>
+    </div>
+    
+    <div class="row">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">Основная информация</h5>
+                </div>
+                <div class="card-body">
+                    <table class="table table-borderless">
+                        <tr>
+                            <td><strong>ID задачи:</strong></td>
+                            <td><code>{{ task.task_id }}</code></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Статус:</strong></td>
+                            <td>
+                                {% if task.status == 'running' %}
+                                    <span class="badge bg-warning">Выполняется</span>
+                                {% elif task.status == 'completed' %}
+                                    <span class="badge bg-success">Завершена</span>
+                                {% elif task.status == 'failed' %}
+                                    <span class="badge bg-danger">Ошибка</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        <tr>
+                            <td><strong>Создана:</strong></td>
+                            <td>{{ task.created_at }}</td>
+                        </tr>
+                        {% if task.completed_at %}
+                        <tr>
+                            <td><strong>Завершена:</strong></td>
+                            <td>{{ task.completed_at }}</td>
+                        </tr>
+                        {% endif %}
+                        
+                        {% if task_type == 'news' %}
+                        <tr>
+                            <td><strong>Пользователей:</strong></td>
+                            <td>{{ task.user_count }}</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Успешно отправлено:</strong></td>
+                            <td>{{ task.success_count or 0 }}</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Ошибок:</strong></td>
+                            <td>{{ task.failed_count or 0 }}</td>
+                        </tr>
+                        {% elif task_type == 'location_check' %}
+                        <tr>
+                            <td><strong>Пользователей:</strong></td>
+                            <td>{{ task.user_count }}</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Успешно обработано:</strong></td>
+                            <td>{{ task.success_count or 0 }}</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Ошибок:</strong></td>
+                            <td>{{ task.failed_count or 0 }}</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Новых локаций:</strong></td>
+                            <td>{{ task.new_locations_count or 0 }}</td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td><strong>С сервера:</strong></td>
+                            <td>{{ task.from_server_id }}</td>
+                        </tr>
+                        <tr>
+                            <td><strong>На сервер:</strong></td>
+                            <td>{{ task.to_server_id }}</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Пользователей:</strong></td>
+                            <td>{{ task.user_count }}</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Перенесено:</strong></td>
+                            <td>{{ task.migrated_count or 0 }}</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Ошибок:</strong></td>
+                            <td>{{ task.failed_count or 0 }}</td>
+                        </tr>
+                        {% endif %}
+                    </table>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">Статистика</h5>
+                </div>
+                <div class="card-body">
+                    {% if task_type == 'news' %}
+                        {% set total = task.user_count %}
+                        {% set success = task.success_count or 0 %}
+                        {% set failed = task.failed_count or 0 %}
+                        <div class="row text-center">
+                            <div class="col-4">
+                                <div class="h4 text-success">{{ success }}</div>
+                                <small class="text-muted">Успешно</small>
+                            </div>
+                            <div class="col-4">
+                                <div class="h4 text-danger">{{ failed }}</div>
+                                <small class="text-muted">Ошибок</small>
+                            </div>
+                            <div class="col-4">
+                                <div class="h4 text-primary">{{ total }}</div>
+                                <small class="text-muted">Всего</small>
+                            </div>
+                        </div>
+                        {% if total > 0 %}
+                        <div class="progress mt-3">
+                            <div class="progress-bar bg-success" style="width: {{ (success / total * 100) | round(1) }}%"></div>
+                            <div class="progress-bar bg-danger" style="width: {{ (failed / total * 100) | round(1) }}%"></div>
+                        </div>
+                        {% endif %}
+                    {% elif task_type == 'location_check' %}
+                        {% set total = task.user_count %}
+                        {% set success = task.success_count or 0 %}
+                        {% set failed = task.failed_count or 0 %}
+                        {% set new_locations = task.new_locations_count or 0 %}
+                        <div class="row text-center">
+                            <div class="col-3">
+                                <div class="h4 text-success">{{ success }}</div>
+                                <small class="text-muted">Успешно</small>
+                            </div>
+                            <div class="col-3">
+                                <div class="h4 text-danger">{{ failed }}</div>
+                                <small class="text-muted">Ошибок</small>
+                            </div>
+                            <div class="col-3">
+                                <div class="h4 text-info">{{ new_locations }}</div>
+                                <small class="text-muted">Новых локаций</small>
+                            </div>
+                            <div class="col-3">
+                                <div class="h4 text-primary">{{ total }}</div>
+                                <small class="text-muted">Всего</small>
+                            </div>
+                        </div>
+                        {% if total > 0 %}
+                        <div class="progress mt-3">
+                            <div class="progress-bar bg-success" style="width: {{ (success / total * 100) | round(1) }}%"></div>
+                            <div class="progress-bar bg-danger" style="width: {{ (failed / total * 100) | round(1) }}%"></div>
+                        </div>
+                        {% endif %}
+                    {% else %}
+                        {% set total = task.user_count %}
+                        {% set migrated = task.migrated_count or 0 %}
+                        {% set failed = task.failed_count or 0 %}
+                        <div class="row text-center">
+                            <div class="col-4">
+                                <div class="h4 text-success">{{ migrated }}</div>
+                                <small class="text-muted">Перенесено</small>
+                            </div>
+                            <div class="col-4">
+                                <div class="h4 text-danger">{{ failed }}</div>
+                                <small class="text-muted">Ошибок</small>
+                            </div>
+                            <div class="col-4">
+                                <div class="h4 text-primary">{{ total }}</div>
+                                <small class="text-muted">Всего</small>
+                            </div>
+                        </div>
+                        {% if total > 0 %}
+                        <div class="progress mt-3">
+                            <div class="progress-bar bg-success" style="width: {{ (migrated / total * 100) | round(1) }}%"></div>
+                            <div class="progress-bar bg-danger" style="width: {{ (failed / total * 100) | round(1) }}%"></div>
+                        </div>
+                        {% endif %}
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    {% if error_details %}
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">Детали ошибок</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-sm">
+                            <thead>
+                                <tr>
+                                    <th>#</th>
+                                    <th>Ошибка</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for error in error_details %}
+                                <tr>
+                                    <td>{{ loop.index }}</td>
+                                    <td><code>{{ error }}</code></td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+    
+    {% if failed_users %}
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">Пользователи с ошибками</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-sm">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Username</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for user in failed_users %}
+                                <tr>
+                                    <td>{{ user.telegram_id }}</td>
+                                    <td>{{ user.username or 'N/A' }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %} 

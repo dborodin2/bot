@@ -1,0 +1,690 @@
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}3XUIStore{% endblock %}</title>
+    <script>
+    (function(){
+        try {
+            var saved = localStorage.getItem('bsTheme');
+            var theme = saved || 'light';
+            document.documentElement.setAttribute('data-bs-theme', theme);
+        } catch(e) {}
+    })();
+    </script>
+    
+    {# Используем секретный префикс, если он задан #}
+    {% set secret_prefix = '/' + admin_secret_path if admin_secret_path else '' %}
+    <link rel="icon" type="image/png" href="{{ secret_prefix }}/static/favicon.png">
+    <link rel="icon" type="image/svg+xml" href="{{ secret_prefix }}/static/favicon.svg">
+    <link rel="shortcut icon" type="image/png" href="{{ secret_prefix }}/static/favicon.png">
+    
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <!-- Headings accent font -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <!-- <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"> -->
+    <style>
+        body {
+            background: var(--bs-body-bg);
+            /* System stack for crisp rendering */
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            color: var(--bs-body-color);
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            text-rendering: optimizeLegibility;
+        }
+        /* Use Inter for headings and nav to add brand accent */
+        h1, h2, h3, .tg-sidebar .sidebar-header { font-family: 'Inter', sans-serif; font-weight: 700; letter-spacing: .1px; }
+        .tg-sidebar .nav-link { font-family: 'Inter', sans-serif; font-weight: 600; letter-spacing: .1px; }
+        .tg-sidebar {
+            background: var(--bs-body-bg);
+            border-right: 1px solid var(--bs-border-color);
+            min-width: 220px;
+            max-width: 260px;
+            height: 100vh;
+            position: fixed;
+            top: 0;
+            left: 0;
+            padding: 0;
+            z-index: 2000;
+            box-shadow: 2px 0 8px rgba(0,0,0,0.03);
+            display: flex;
+            flex-direction: column;
+            transition: transform 0.3s ease-in-out;
+        }
+        .tg-sidebar .sidebar-header {
+            height: 56px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0 1.2rem;
+            border-bottom: 1px solid var(--bs-border-color);
+            font-weight: 600;
+            font-size: 1.2rem;
+            color: var(--bs-primary);
+            flex-shrink: 0;
+        }
+        .tg-sidebar .nav {
+            display: block;
+            flex: 1 1 auto;
+            padding: 1rem 0.8rem 2.5rem 0.8rem;
+            overflow-y: auto;
+            overflow-x: hidden;
+            max-height: calc(100vh - 120px);
+        }
+        .tg-sidebar .nav-link {
+            color: var(--bs-body-color);
+            font-size: 1rem;
+            border-radius: 12px;
+            margin-bottom: 0.3rem;
+            padding: 0.8rem 1rem 0.8rem 2.2rem;
+            display: block;
+            font-weight: 600;
+            position: relative;
+            background-color: transparent;
+            border: 1px solid transparent; /* чтобы не было сдвига при появлении рамки */
+            white-space: normal;
+            word-break: break-word;
+            overflow: hidden; /* для ripple */
+            text-overflow: ellipsis;
+            transition: background-color .18s ease, color .18s ease, box-shadow .18s ease, transform .18s ease;
+        }
+        /* Иконка слева как аккуратная “капсула” */
+        .tg-sidebar .nav-link i:first-child {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 28px;
+            height: 28px;
+            margin-right: 10px;
+            border-radius: 8px;
+            background: var(--bs-secondary-bg);
+            color: var(--bs-body-color);
+            transition: background-color .18s ease, color .18s ease, transform .18s ease;
+            flex-shrink: 0;
+        }
+        .tg-sidebar .nav-link:hover {
+            color: var(--bs-primary);
+            background: linear-gradient(to right, var(--bs-secondary-bg), transparent 70%);
+            transform: translateX(1px);
+            box-shadow: 0 2px 10px rgba(0,0,0,.05);
+            border-color: rgba(13,110,253,.35); /* видимая граница при наведении */
+        }
+        .tg-sidebar .nav-link:hover i:first-child {
+            background: var(--bs-primary-bg-subtle);
+            color: var(--bs-primary);
+            transform: translateX(1px);
+        }
+        .tg-sidebar .nav-link:active {
+            transform: translateX(0) scale(.99);
+        }
+        .tg-sidebar .nav-link.active {
+            color: var(--bs-primary);
+            font-weight: 700;
+            background: linear-gradient(to right, var(--bs-primary-bg-subtle), transparent 65%);
+            box-shadow: 0 6px 18px rgba(13,110,253,.12);
+            border-color: rgba(13,110,253,.55);
+            outline: 1px solid rgba(13,110,253,.15);
+        }
+        .tg-sidebar .nav-link.active i:first-child {
+            background: rgba(13,110,253,.12);
+            color: var(--bs-primary);
+        }
+        .tg-sidebar .nav-link.active::before {
+            content: "";
+            position: absolute;
+            left: 0.8rem;
+            top: 50%;
+            transform: translateY(-50%);
+            height: 65%;
+            width: 4px;
+            background-color: var(--bs-primary);
+            border-radius: 4px;
+            animation: growIndicator 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        /* Аккуратная стрелка-наводка справа */
+        .tg-sidebar .nav-link::after {
+            content: "›";
+            position: absolute;
+            right: 12px;
+            top: 50%;
+            transform: translateY(-50%) translateX(6px);
+            opacity: 0;
+            color: var(--bs-secondary-color);
+            transition: transform .18s ease, opacity .18s ease;
+            font-size: 16px;
+        }
+        .tg-sidebar .nav-link:hover::after,
+        .tg-sidebar .nav-link.active::after {
+            opacity: .85;
+            transform: translateY(-50%) translateX(0);
+            color: var(--bs-primary);
+        }
+        /* Фокусная подсветка для клавиатуры */
+        .tg-sidebar .nav-link:focus-visible {
+            outline: 2px solid rgba(13,110,253,.45);
+            outline-offset: 2px;
+        }
+        /* Ripple эффект клика */
+        .tg-sidebar .nav-link .ripple {
+            position: absolute;
+            border-radius: 50%;
+            transform: scale(0);
+            animation: rippleAnim 600ms linear;
+            background: var(--bs-primary);
+            opacity: .22;
+            pointer-events: none;
+        }
+        @keyframes rippleAnim {
+            to {
+                transform: scale(4);
+                opacity: 0;
+            }
+        }
+        /* Учитываем предпочитаемое снижение анимаций */
+        @media (prefers-reduced-motion: reduce) {
+            .tg-sidebar .nav-link,
+            .tg-sidebar .nav-link i:first-child,
+            .tg-sidebar .nav-link::after {
+                transition: none !important;
+            }
+            .tg-sidebar .nav-link:hover { transform: none; box-shadow: none; }
+            .tg-sidebar .nav-link:active { transform: none; }
+        }
+        
+        @keyframes growIndicator {
+            from { transform: translateY(-50%) scaleY(0); }
+            to { transform: translateY(-50%) scaleY(1); }
+        }
+
+        .tg-sidebar .logout-link {
+            color: var(--bs-primary);
+            font-weight: 500;
+            text-decoration: none;
+            font-size: 1rem;
+            margin: 1rem 1.2rem;
+            flex-shrink: 0;
+        }
+        .tg-sidebar .logout-link i { margin-right: 0.3em; }
+        
+        /* Контейнер для кнопки выхода и переключателя темы */
+        .logout-section {
+            display: flex;
+            flex-direction: row;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+            margin: 1rem 1.2rem;
+            flex-shrink: 0;
+        }
+        
+        /* Переключатель темы */
+        .theme-toggle-container {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .theme-toggle-label {
+            font-size: 0.9rem;
+            color: var(--bs-secondary-color);
+            font-weight: 500;
+            user-select: none;
+            flex-shrink: 0;
+        }
+        .theme-switch {
+            position: relative;
+            display: inline-block;
+            width: 60px;
+            height: 34px;
+            flex-shrink: 0;
+        }
+        /* Уменьшенный переключатель для десктопа в сайдбаре */
+        .logout-section .theme-switch {
+            width: 48px;
+            height: 26px;
+        }
+        .logout-section .theme-slider:before {
+            height: 32px;
+            width: 32px;
+            background-size: 20px 20px;
+        }
+        .logout-section input:checked + .theme-slider:before {
+            transform: translateX(20px);
+        }
+        .theme-switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+        .theme-slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #ccc;
+            transition: 0.4s;
+            border-radius: 34px;
+        }
+        .theme-slider:before {
+            position: absolute;
+            content: "";
+            height: 40px;
+            width: 40px;
+            left: 0px;
+            bottom: 4px;
+            top: 0;
+            bottom: 0;
+            margin: auto 0;
+            transition: 0.4s;
+            box-shadow: 0 0px 15px rgba(32, 32, 32, 0.24);
+            background: white url('https://i.ibb.co/FxzBYR9/night.png');
+            background-repeat: no-repeat;
+            background-position: center;
+            background-size: 24px 24px;
+            border-radius: 50%;
+        }
+        input:checked + .theme-slider {
+            background-color: #2196f3;
+        }
+        input:focus + .theme-slider {
+            box-shadow: 0 0 1px #2196f3;
+        }
+        input:checked + .theme-slider:before {
+            transform: translateX(24px);
+            background: white url('https://i.ibb.co/7JfqXxB/sunny.png');
+            background-repeat: no-repeat;
+            background-position: center;
+            background-size: 24px 24px;
+        }
+        
+        /* Переключатель темы для мобильной версии в navbar */
+        .ios-navbar .theme-toggle-container {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .ios-navbar .theme-switch {
+            width: 50px;
+            height: 28px;
+        }
+        .ios-navbar .theme-slider:before {
+            height: 32px;
+            width: 32px;
+            background-size: 20px 20px;
+        }
+        .ios-navbar input:checked + .theme-slider:before {
+            transform: translateX(20px);
+        }
+
+        .tg-sidebar .sidebar-footer {
+            border-top: 1px solid var(--bs-border-color);
+            padding: 1rem 1.2rem;
+            font-size: 0.9rem;
+            color: var(--bs-secondary-color);
+            flex-shrink: 0;
+        }
+
+        .tg-burger {
+            display: none;
+            background: none;
+            border: none;
+            font-size: 2rem;
+            color: var(--bs-primary);
+            margin-right: 1rem;
+        }
+        .tg-content {
+            margin-left: 260px;
+            padding: 2rem 1rem;
+            min-height: 100vh;
+            transition: margin-left 0.3s ease-in-out;
+        }
+        /* Специальная раскладка для страниц без сайдбара (например, логин) */
+        body.no-sidebar .tg-content {
+            margin-left: 0;
+            padding: 0 1rem;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+        }
+        @media (max-width: 991px) {
+            .tg-sidebar {
+                transform: translateX(-100%);
+            }
+            .tg-sidebar.open {
+                transform: translateX(0);
+            }
+            .tg-burger {
+                display: inline-block;
+            }
+            .tg-content {
+                margin-left: 0;
+                padding: 1rem 0.5rem 2.5rem;
+            }
+            .tg-sidebar .nav {
+                max-height: calc(100vh - 80px);
+                font-size: 0.97em;
+                padding-bottom: 3.5rem;
+                display: block;
+            }
+            .tg-sidebar .nav-link {
+                padding: 0.75rem 0.75rem 0.75rem 1.6rem;
+                font-size: 1.01em;
+                display: block;
+                white-space: normal;
+                word-break: break-word;
+            }
+        }
+        .tg-sidebar-backdrop {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100vw; height: 100vh;
+            background: rgba(0,0,0,0.2);
+            z-index: 1999;
+            opacity: 0;
+            transition: opacity 0.3s ease-in-out;
+        }
+        .tg-sidebar-backdrop.open {
+            display: block;
+            opacity: 1;
+        }
+        .ios-navbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            height: 56px;
+            padding: 0 1rem;
+            background: var(--bs-body-bg);
+            border-bottom: 1px solid var(--bs-border-color);
+        }
+        .ios-navbar .logo {
+            flex-grow: 1;
+            text-align: center;
+            font-weight: 600;
+            font-size: 1.2rem;
+            color: var(--bs-primary);
+        }
+        
+        /* --- Page transitions --- */
+        .page-enter .tg-content { opacity: 0; transform: translateY(8px); }
+        .page-enter-active .tg-content { opacity: 1; transform: translateY(0); transition: opacity .25s ease, transform .25s ease; }
+        .page-leave .tg-content { opacity: 0; transform: translateY(6px); transition: opacity .18s ease, transform .18s ease; }
+
+        /* --- Modal animations (Bootstrap-compatible) --- */
+        .modal.fade .modal-dialog { transform: translateY(12px); transition: transform .24s ease, opacity .24s ease; }
+        .modal.show .modal-dialog { transform: translateY(0); }
+        .modal.fade .modal-content { opacity: 0; transition: opacity .24s ease; }
+        .modal.show .modal-content { opacity: 1; }
+        .modal-backdrop { transition: opacity .24s ease; }
+        .modal-backdrop.show { opacity: .25; }
+        /* Фикс: при открытой модалке убираем transform у контейнера, чтобы позиционирование не ломалось на мобильных */
+        .modal-open .tg-content { transform: none !important; }
+        /* Темная тема: сделать table-light заголовки таблиц читабельными */
+        [data-bs-theme="dark"] .table thead.table-light th,
+        [data-bs-theme="dark"] .table thead.table-light td {
+            background-color: var(--bs-tertiary-bg) !important;
+            color: var(--bs-body-color) !important;
+        }
+        /* Таблицы с контуром и лёгкой тенью */
+        .table-elev {
+            border: 1px solid var(--bs-border-color);
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 6px 18px rgba(0,0,0,.06);
+        }
+        [data-bs-theme="dark"] .table-elev {
+            box-shadow: 0 10px 28px rgba(0,0,0,.35);
+        }
+        /* Темная тема: отделить карточки от фона */
+        [data-bs-theme="dark"] {
+            --bs-card-bg: var(--bs-tertiary-bg);
+        }
+        [data-bs-theme="dark"] .card {
+            border-color: var(--bs-border-color);
+            box-shadow: 0 6px 18px rgba(0,0,0,.35);
+        }
+        /* Универсальный стиль приподнятой карточки */
+        .card-elev {
+            border: 1px solid var(--bs-border-color);
+            box-shadow: 0 8px 24px rgba(0,0,0,.08);
+            background: var(--bs-card-bg, var(--bs-body-bg));
+            overflow: hidden; /* чтобы внутренние элементы не выходили за скругления */
+        }
+        [data-bs-theme="dark"] .card-elev {
+            box-shadow: 0 14px 36px rgba(0,0,0,.45);
+            background: var(--bs-card-bg, var(--bs-tertiary-bg));
+        }
+        /* Серверные карточки — более округлённые, усиленная тень */
+        .server-card {
+            border-radius: 16px;
+            border: 1px solid var(--bs-border-color);
+            box-shadow: 0 12px 32px rgba(0,0,0,.10);
+        }
+        [data-bs-theme="dark"] .server-card {
+            box-shadow: 0 18px 44px rgba(0,0,0,.50);
+        }
+        .server-card.shadow-ok {
+            box-shadow: 0 12px 32px rgba(25, 135, 84, .18); /* зелёный оттенок */
+            border-color: rgba(25, 135, 84, .35);
+        }
+        [data-bs-theme="dark"] .server-card.shadow-ok {
+            box-shadow: 0 18px 44px rgba(25, 135, 84, .35);
+        }
+        .server-card.shadow-bad {
+            box-shadow: 0 12px 32px rgba(220, 53, 69, .18); /* красный оттенок */
+            border-color: rgba(220, 53, 69, .35);
+        }
+        [data-bs-theme="dark"] .server-card.shadow-bad {
+            box-shadow: 0 18px 44px rgba(220, 53, 69, .35);
+        }
+    </style>
+</head>
+<body class="{% if hide_sidebar %}no-sidebar{% endif %}">
+    <div class="tg-sidebar-backdrop" id="sidebarBackdrop"></div>
+    {% if not hide_sidebar %}
+    <aside class="tg-sidebar" id="tgSidebar">
+        <div class="sidebar-header">Меню</div>
+        <nav class="nav flex-column">
+            <a class="nav-link {% if request.path == url_for('admin.dashboard') %}active{% endif %}" href="{{ url_for('admin.dashboard') }}"><i class="bi bi-speedometer2"></i> Главная</a>
+            <a class="nav-link {% if request.path == url_for('admin.users_list') %}active{% endif %}" href="{{ url_for('admin.users_list') }}"><i class="bi bi-people-fill"></i> Пользователи</a>
+            <a class="nav-link {% if request.path == url_for('admin.payments') %}active{% endif %}" href="{{ url_for('admin.payments') }}"><i class="bi bi-credit-card"></i> Платежи</a>
+			<a class="nav-link {% if request.path == url_for('admin.referral_stats') %}active{% endif %}" href="{{ url_for('admin.referral_stats') }}"><i class="bi bi-diagram-3"></i> Реферальная статистика</a>
+            <a class="nav-link {% if request.path.startswith(url_for('admin.partners_list')) %}active{% endif %}" href="{{ url_for('admin.partners_list') }}"><i class="bi bi-cash-coin"></i> Партнёрская программа</a>
+            <a class="nav-link {% if request.path == url_for('admin.news_templates_list') %}active{% endif %}" href="{{ url_for('admin.news_templates_list') }}"><i class="bi bi-envelope-paper"></i> Шаблоны новостей</a>
+			<a class="nav-link {% if request.path.startswith(url_for('admin.tariffs_list')) %}active{% endif %}" href="{{ url_for('admin.tariffs_list') }}"><i class="bi bi-tags"></i> Тарифы</a>
+			<a class="nav-link {% if request.path == url_for('admin.settings_general') %}active{% endif %}" href="{{ url_for('admin.settings_general') }}"><i class="bi bi-gear"></i> Основные</a>
+			<a class="nav-link {% if request.path == url_for('admin.settings_texts') %}active{% endif %}" href="{{ url_for('admin.settings_texts') }}"><i class="bi bi-chat-left-text"></i> Тексты</a>
+            <a class="nav-link {% if request.path == url_for('admin.settings_subscription') %}active{% endif %}" href="{{ url_for('admin.settings_subscription') }}"><i class="bi bi-phone"></i> SUB настройки</a>
+			<a class="nav-link {% if request.path == url_for('admin.settings_servers') %}active{% endif %}" href="{{ url_for('admin.settings_servers') }}"><i class="bi bi-hdd-stack-fill"></i> Серверы</a>
+			{# <a class="nav-link {% if request.path == url_for('admin.settings_squads_demo') %}active{% endif %}" href="{{ url_for('admin.settings_squads_demo') }}"><i class="bi bi-grid-3x3-gap"></i> Сквады (демо)</a> #}
+			{# <a class="nav-link {% if request.path == url_for('admin.gemini') %}active{% endif %}" href="{{ url_for('admin.gemini') }}"><i class="bi bi-stars"></i> Gemini(beta)</a> #}
+			{# <a class="nav-link {% if request.path == url_for('admin.settings_backup') %}active{% endif %}" href="{{ url_for('admin.settings_backup') }}"><i class="bi bi-cloud-arrow-down"></i> Бэкап</a> #}
+            <a class="nav-link {% if request.path == url_for('admin.migration') %}active{% endif %}" href="{{ url_for('admin.migration') }}"><i class="bi bi-arrow-left-right"></i> Миграция</a>
+            <a class="nav-link {% if request.path == url_for('admin.tasks_list') %}active{% endif %}" href="{{ url_for('admin.tasks_list') }}"><i class="bi bi-list-task"></i> Задачи</a>
+			<a class="nav-link {% if request.path.startswith(url_for('admin.reports_index')) %}active{% endif %}" href="{{ url_for('admin.reports_index') }}"><i class="bi bi-clipboard-data"></i> Отчеты (beta)</a>
+			<a class="nav-link {% if request.path == url_for('admin.instructions') %}active{% endif %}" href="{{ url_for('admin.instructions') }}"><i class="bi bi-journal-text"></i> Инструкции</a>
+			<a class="nav-link {% if request.path == url_for('admin.view_logs') %}active{% endif %}" href="{{ url_for('admin.view_logs') }}"><i class="bi bi-file-earmark-text"></i> Логи</a>
+            <a class="nav-link {% if request.path == url_for('admin.updates') %}active{% endif %}" href="{{ url_for('admin.updates') }}"><i class="bi bi-upload"></i> Обновления</a>
+        </nav>
+        {% if current_user.is_authenticated %}
+        <div class="logout-section">
+            <a class="logout-link" href="{{ url_for('admin.logout') }}"><i class="bi bi-box-arrow-right"></i> Выйти</a>
+            <label class="theme-switch d-none d-lg-block" title="Переключить тему">
+                <input type="checkbox" id="themeToggleDesktop">
+                <span class="theme-slider"></span>
+            </label>
+        </div>
+        {% endif %}
+        <div class="sidebar-footer d-none d-lg-block">&copy; {{ now.year if now else 2025 }} 3XUIStore {{ app_version }}</div>
+    </aside>
+    {% endif %}
+    {% if not hide_sidebar %}
+    <nav class="ios-navbar d-lg-none" style="position:sticky;top:0;z-index:2100;">
+        <button class="tg-burger" id="openSidebar" aria-label="Открыть меню"><i class="bi bi-list"></i></button>
+        <span class="logo" id="mobileLogo" style="color:var(--bs-emphasis-color);">{{ project_name }}</span>
+        <div class="theme-toggle-container">
+            <label class="theme-switch" title="Переключить тему">
+                <input type="checkbox" id="themeToggle">
+                <span class="theme-slider"></span>
+            </label>
+        </div>
+    </nav>
+    {% endif %}
+    <div class="tg-content">
+        {% if not hide_sidebar %}
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }} alert-dismissible fade show mt-3" role="alert">
+                        {{ message|safe }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+        {% endif %}
+        {% block content %}{% endblock %}
+    </div>
+    <script>
+        // Sidebar logic for mobile
+        const sidebar = document.getElementById('tgSidebar');
+        const burger = document.getElementById('openSidebar');
+        const backdrop = document.getElementById('sidebarBackdrop');
+        function closeSidebar() {
+            sidebar.classList.remove('open');
+            backdrop.classList.remove('open');
+            document.getElementById('mobileLogo').classList.remove('hide-when-menu');
+        }
+        if (burger && sidebar && backdrop) {
+            burger.addEventListener('click', function() {
+                sidebar.classList.add('open');
+                backdrop.classList.add('open');
+                document.getElementById('mobileLogo').classList.add('hide-when-menu');
+            });
+            backdrop.addEventListener('click', closeSidebar);
+        }
+        
+        // --- Swipe to close sidebar on mobile ---
+        let touchStartX = null;
+        let touchStartY = null;
+
+        function handleTouchStart(e) {
+            touchStartX = e.touches[0].clientX;
+            touchStartY = e.touches[0].clientY;
+        }
+
+        function handleTouchMove(e) {
+            if (!touchStartX || !touchStartY) {
+                return;
+            }
+
+            let currentX = e.touches[0].clientX;
+            let currentY = e.touches[0].clientY;
+
+            let diffX = currentX - touchStartX;
+            let diffY = currentY - touchStartY;
+
+            // Only trigger on a clear horizontal swipe to the left,
+            // to avoid interfering with vertical scrolling.
+            if (Math.abs(diffX) > Math.abs(diffY)) {
+                if (diffX < -60) {
+                    closeSidebar();
+                    // Reset after closing to prevent multiple triggers
+                    touchStartX = null;
+                    touchStartY = null;
+                }
+            }
+        }
+        
+        function handleTouchEnd() {
+            // Reset coordinates
+            touchStartX = null;
+            touchStartY = null;
+        }
+
+        sidebar.addEventListener('touchstart', handleTouchStart);
+        sidebar.addEventListener('touchmove', handleTouchMove);
+        sidebar.addEventListener('touchend', handleTouchEnd);
+        sidebar.addEventListener('touchcancel', handleTouchEnd);
+
+        // --- Page enter animation trigger ---
+        document.documentElement.classList.add('page-enter');
+        requestAnimationFrame(() => {
+            document.documentElement.classList.add('page-enter-active');
+            setTimeout(() => {
+                document.documentElement.classList.remove('page-enter');
+                document.documentElement.classList.remove('page-enter-active');
+            }, 300);
+        });
+        
+        // Переключатель темы Bootstrap (light/dark)
+        (function(){
+            function setTheme(theme){
+                document.documentElement.setAttribute('data-bs-theme', theme);
+                try { localStorage.setItem('bsTheme', theme); } catch(e) {}
+                updateCheckboxes(theme);
+            }
+            function updateCheckboxes(theme){
+                var mobileCheckbox = document.getElementById('themeToggle');
+                var desktopCheckbox = document.getElementById('themeToggleDesktop');
+                var isDark = theme === 'dark';
+                if (mobileCheckbox) mobileCheckbox.checked = isDark;
+                if (desktopCheckbox) desktopCheckbox.checked = isDark;
+            }
+            var current = document.documentElement.getAttribute('data-bs-theme') || 'light';
+            updateCheckboxes(current);
+            var mbtn = document.getElementById('themeToggle');
+            var dbtn = document.getElementById('themeToggleDesktop');
+            function toggle(){
+                var curr = document.documentElement.getAttribute('data-bs-theme') === 'dark' ? 'light' : 'dark';
+                setTheme(curr);
+            }
+            if (mbtn) mbtn.addEventListener('change', toggle);
+            if (dbtn) dbtn.addEventListener('change', toggle);
+        })();
+
+        // Optional: soften anchor navigations inside panel (no interference with modals)
+        document.querySelectorAll('a.nav-link').forEach(a => {
+            a.addEventListener('click', (e) => {
+                // Only handle same-origin full navigations
+                if (a.target || a.hasAttribute('data-bs-toggle')) return; // ignore toggles/modals
+                const href = a.getAttribute('href');
+                if (!href || href.startsWith('#') || href.startsWith('javascript:')) return;
+                e.preventDefault();
+                document.documentElement.classList.add('page-leave');
+                setTimeout(() => { window.location.href = href; }, 180);
+            });
+        });
+
+        // Ripple эффект на нажатие для ссылок в сайдбаре
+        (function(){
+            const links = document.querySelectorAll('.tg-sidebar .nav-link');
+            links.forEach(link => {
+                link.addEventListener('click', function(ev){
+                    try {
+                        const rect = this.getBoundingClientRect();
+                        const ripple = document.createElement('span');
+                        ripple.className = 'ripple';
+                        const size = Math.max(rect.width, rect.height) * 0.6;
+                        const x = ev.clientX - rect.left - size/2;
+                        const y = ev.clientY - rect.top - size/2;
+                        ripple.style.width = ripple.style.height = size + 'px';
+                        ripple.style.left = x + 'px';
+                        ripple.style.top = y + 'px';
+                        this.appendChild(ripple);
+                        ripple.addEventListener('animationend', () => ripple.remove());
+                    } catch(e) {}
+                }, { passive: true });
+            });
+        })();
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html> 

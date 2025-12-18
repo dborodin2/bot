@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no">
+  <title>{{ project_name }} — Партнёрская программа</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script>
+    // Принудительное разворачивание мини-аппа и корректная высота на iOS
+    document.addEventListener('DOMContentLoaded', () => {
+      try {
+        const tg = window.Telegram && window.Telegram.WebApp;
+        if (tg) {
+          tg.expand();
+          const setVh = () => {
+            const h = tg.viewportHeight || window.innerHeight;
+            document.documentElement.style.setProperty('--tg-viewport-height', h + 'px');
+          };
+          setVh();
+          tg.onEvent('viewportChanged', setVh);
+        }
+      } catch (e) {}
+    });
+  </script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;900&display=swap');
+
+    :root {
+      /* Утвержденная палитра */
+      --bg: #0A0C13;
+      --bg-light: #131620;
+      --secondary-bg-color: #1A1E29;
+      --element-bg-color: #222733;
+      --text: #DDE3F0;
+      --text-muted: #7D89B0;
+      --accent-yellow: #FFC700;
+      --accent-blue: #388BFD;
+      --border-color: rgba(255, 255, 255, 0.07);
+      --radius: 18px;
+      /* Динамическая высота для Telegram Mini App */
+      --tg-viewport-height: 100dvh;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      margin: 0;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      -webkit-font-smoothing: antialiased;
+      padding: 16px;
+      /* Корректное раскрытие мини-аппа на iOS */
+      min-height: var(--tg-viewport-height);
+      padding-top: calc(16px + env(safe-area-inset-top));
+      padding-bottom: calc(16px + env(safe-area-inset-bottom));
+      opacity: 0;
+      animation: fadeIn 0.5s ease-out forwards;
+      position: relative;
+    }
+    body::before {
+        content: '';
+        position: fixed;
+        inset: 0;
+        background-image: url('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADIAAAAyCAMAAAAp4XiDAAAAUVBMVEWFhYWDg4N3d3dtbW17e3t1dXVpaWl schizophrenicusAAAACXBIWXMAAAsTAAALEwEAmpwYAAAAIGNIUk0AAHolAACAgwAA+f8AAIDpAAB1MAAA6mAAADqYAAAXb5JfxUYAAABnSURBVEjH7dYxCgAgDACww83/X22FW vavv4uAlrLAquzyKOy6GvHeDFYestimatingReicTRPrE3sYp1oANq7LCVxbClBIiIZqIoJaKqKCOUNTERFEITjSAukqi2v3yB2t7IaL3l95XfMA1cZUBNu3jURAAAAAElFTkSuQmCC');
+        opacity: 0.03;
+        pointer-events: none;
+        z-index: -1;
+    }
+
+    @keyframes fadeIn { to { opacity: 1; } }
+
+    .animate-in {
+      opacity: 0;
+      transform: translateY(20px);
+      animation: fadeInUp 0.6s cubic-bezier(0.25, 1, 0.5, 1) forwards;
+    }
+    .card:nth-child(1), .hero { animation-delay: 0.1s; }
+    .card:nth-child(2) { animation-delay: 0.2s; }
+    .card:nth-child(3) { animation-delay: 0.3s; }
+    .card:nth-child(4) { animation-delay: 0.4s; }
+    .card:nth-child(5) { animation-delay: 0.5s; }
+
+    @keyframes fadeInUp { to { opacity: 1; transform: translateY(0); } }
+
+    .hero {
+      text-align: center;
+      padding: 40px 20px;
+      margin-bottom: 24px;
+      position: relative;
+      border-radius: 24px;
+      background: 
+        radial-gradient(ellipse 80% 50% at 50% 0%, rgba(80, 115, 255, 0.1), transparent),
+        var(--secondary-bg-color);
+      border: 1px solid var(--border-color);
+      box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+      overflow: hidden;
+    }
+    .hero::before {
+      content: '';
+      position: absolute;
+      top: -50%; left: -50%;
+      width: 200%; height: 200%;
+      background: conic-gradient(from 180deg at 50% 50%, transparent 0deg, var(--accent-blue) 90deg, transparent 180deg, var(--accent-yellow) 270deg, transparent 360deg);
+      animation: rotate 20s linear infinite;
+      opacity: 0.05;
+    }
+    @keyframes rotate { to { transform: rotate(360deg); } }
+
+    .hero .label { font-size: 1rem; font-weight: 500; color: var(--text-muted); margin-bottom: 8px; }
+    .hero .balance { font-size: 3.75rem; font-weight: 900; line-height: 1.1; letter-spacing: -0.04em; color: var(--text); }
+    .hero .balance span { font-weight: 500; font-size: 2.5rem; }
+    .hero .project { margin-top: 16px; font-size: 0.9rem; color: var(--text-muted); }
+
+    .card { background-color: var(--secondary-bg-color); border: 1px solid var(--border-color); border-radius: var(--radius); padding: 20px; margin-bottom: 16px; box-shadow: 0 4px 20px rgba(0,0,0,0.1); }
+    .card-title { font-size: 1.1rem; font-weight: 700; margin: 0 0 18px; display: flex; align-items: center; gap: 10px; color: var(--text); }
+    .card-title svg { width: 20px; height: 20px; color: var(--text-muted); }
+
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 12px; }
+    .stat { padding: 16px; background: rgba(0,0,0,0.15); border-radius: 12px; }
+    .stat .name { font-size: 0.85rem; font-weight: 500; color: var(--text-muted); margin-bottom: 6px; }
+    .stat .value { font-size: 1.75rem; font-weight: 700; letter-spacing: -0.02em; }
+
+    .link-display { background: rgba(0,0,0,0.2); padding: 14px 16px; border-radius: 12px; font-family: 'SF Mono', 'Menlo', monospace; font-size: 0.95rem; word-break: break-all; border: 1px solid var(--border-color); margin-bottom: 16px; text-align: center; color: var(--text-muted); }
+    .btn { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; padding: 16px; border: none; border-radius: 12px; font-size: 1rem; font-weight: 600; cursor: pointer; transition: all 0.2s ease; background-color: var(--accent-blue); color: #fff; }
+    .btn:active { transform: scale(0.97); filter: brightness(0.9); }
+    .btn svg { width: 20px; height: 20px; }
+
+    .list { margin: 0; padding: 0; list-style: none; }
+    .list li { display: flex; gap: 16px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--border-color); }
+    .list li:last-child { border: none; }
+    .list .icon { flex-shrink: 0; width: 20px; height: 20px; color: var(--accent-blue); }
+    .list li b { color: var(--text); font-weight: 600; }
+    
+    .accruals-list .details { flex-grow: 1; }
+    .accruals-list .details .payer { font-weight: 600; color: var(--text); }
+    .accruals-list .details .date { font-size: 0.85rem; color: var(--text-muted); }
+    .accruals-list .amount { font-size: 1.1rem; font-weight: 700; color: var(--accent-yellow); flex-shrink: 0; }
+    .accruals-list .amount.neg { color: #ff6b6b; }
+    .accruals-list .amount.pos { color: #34d399; }
+
+  </style>
+</head>
+<body>
+
+  <header class="hero animate-in">
+    <div class="label">Текущий баланс</div>
+    <div class="balance" id="balance-value">{{ partner_balance_rub or 0 }}<span> ₽</span></div>
+    <div class="project">Проект: <b>{{ project_name }}</b></div>
+  </header>
+
+  <section class="card animate-in">
+    <h2 class="card-title">
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z" /></svg>
+      Ключевые показатели
+    </h2>
+    <div class="stats-grid">
+      <div class="stat"><div class="name">Вознаграждение</div><div class="value percent">{{ partner_percent }}%</div></div>
+      <div class="stat"><div class="name">Приглашено</div><div class="value" data-value="{{ referrals_count or 0 }}">{{ referrals_count or 0 }}</div></div>
+      <div class="stat"><div class="name">Платежей</div><div class="value" data-value="{{ referrals_payments_count or 0 }}">{{ referrals_payments_count or 0 }}</div></div>
+    </div>
+  </section>
+
+  <section class="card animate-in">
+    <h2 class="card-title">
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M13.19 8.688a4.5 4.5 0 011.242 7.244l-4.5 4.5a4.5 4.5 0 01-6.364-6.364l1.757-1.757m13.35-.622l1.757-1.757a4.5 4.5 0 00-6.364-6.364l-4.5 4.5a4.5 4.5 0 001.242 7.244" /></svg>
+      Ваша партнёрская ссылка
+    </h2>
+    {% if partner_link %}
+      <div class="link-display" id="plink">{{ partner_link }}</div>
+      <button class="btn" id="copyBtn" onclick="copyLink()">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M15.666 3.888A2.25 2.25 0 0013.5 2.25h-3c-1.03 0-1.9.693-2.166 1.638m7.332 0c.055.194.084.4.084.612v0a2.25 2.25 0 01-2.25 2.25h-1.5a2.25 2.25 0 01-2.25-2.25V5.25c0-.212.03-.418.084-.612m7.332 0c.646.049 1.288.11 1.927.184 1.1.128 1.907 1.077 1.907 2.185V19.5a2.25 2.25 0 01-2.25 2.25H6.75A2.25 2.25 0 014.5 19.5V7.257c0-1.108.806-2.057 1.907-2.185a48.208 48.208 0 011.927-.184" /></svg>
+        <span id="copyBtnText">Копировать ссылку</span>
+      </button>
+    {% else %}
+      <button class="btn" onclick="generateLink()">Сгенерировать ссылку</button>
+    {% endif %}
+  </section>
+
+  <section class="card animate-in">
+    <h2 class="card-title">
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M9.879 7.519c1.171-1.025 3.071-1.025 4.242 0 1.172 1.025 1.172 2.687 0 3.712-.203.179-.43.326-.67.442-.745.361-1.45.999-1.45 1.827v.75M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9 5.25h.008v.008H12v-.008z" /></svg>
+      Правила программы
+    </h2>
+    <ul class="list">
+      <li><svg class="icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" /></svg>
+        <div>Вы получаете <b>{{ partner_percent }}%</b> от всех платежей приглашённых.</div></li>
+      <li><svg class="icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" /></svg>
+        <div>Минимальная сумма для вывода — <b>500 ₽</b>.</div></li>
+      <li><svg class="icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" /></svg>
+        <div>Для вывода средств напишите в <b>поддержку</b>.</div></li>
+    </ul>
+  </section>
+
+  {% if accruals and accruals|length > 0 %}
+  <section class="card animate-in">
+    <h2 class="card-title">
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 6.75h12M8.25 12h12M8.25 17.25h12M3.75 6.75h.007v.008H3.75V6.75zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zM3.75 12h.007v.008H3.75V12zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm-.375 5.25h.007v.008H3.75v-.008zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z" /></svg>
+        Недавние начисления
+    </h2>
+    <ul class="list accruals-list" id="accruals-list">
+      {% for a in accruals %}
+        <li>
+          <svg class="icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v12m6-6H6" /></svg>
+          <div class="details">
+            <div class="payer">Плательщик: {{ (a.payer_id | int) > 0 and a.payer_id or 'Admin' }}</div>
+            <div class="date">{{ a.created_msk }}</div>
+          </div>
+          {% set b = a.bonus | float %}
+          <div class="amount {{ 'neg' if b < 0 else 'pos' }}">{{ '+' if b >= 0 else '' }}{{ b }} ₽</div>
+        </li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+  
+  <script>
+    const tg = window.Telegram.WebApp;
+
+    function copyLink(){
+        const el = document.getElementById('plink');
+        const btnText = document.getElementById('copyBtnText');
+        if(!el || !btnText) return;
+        navigator.clipboard.writeText(el.textContent.trim()).then(() => {
+            tg.HapticFeedback.notificationOccurred('success');
+            btnText.textContent = 'Скопировано!';
+            setTimeout(() => { btnText.textContent = 'Копировать ссылку'; }, 1500);
+        }).catch(() => tg.HapticFeedback.notificationOccurred('error'));
+    }
+
+    function generateLink(){ window.location.href = '{{ generate_link_url }}'; }
+
+    function animateValue(obj, start, end, duration) {
+        let startTimestamp = null;
+        const step = (timestamp) => {
+            if (!startTimestamp) startTimestamp = timestamp;
+            const progress = Math.min((timestamp - startTimestamp) / duration, 1);
+            const easedProgress = 1 - Math.pow(1 - progress, 4); // easeOutQuart
+            let current = Math.floor(easedProgress * (end - start) + start);
+            if (obj.id === 'balance-value') {
+                obj.innerHTML = `${current.toLocaleString('ru-RU')}<span> ₽</span>`;
+            } else {
+                obj.textContent = current;
+            }
+            if (progress < 1) window.requestAnimationFrame(step);
+        };
+        window.requestAnimationFrame(step);
+    }
+    
+    function initAnimations() {
+        const balanceEl = document.getElementById('balance-value');
+        if (balanceEl) animateValue(balanceEl, 0, parseFloat(balanceEl.textContent) || 0, 1500);
+        
+        document.querySelectorAll('.stat .value:not(.percent)').forEach(stat => {
+            animateValue(stat, 0, parseFloat(stat.dataset.value) || 0, 1200);
+        });
+    }
+
+    tg.ready();
+    document.addEventListener('DOMContentLoaded', () => {
+        initAnimations();
+    });
+  </script>
+</body>
+</html>

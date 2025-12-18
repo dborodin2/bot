@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+
+{% block title %}Отчеты (beta) - Админ панель{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <h1 class="h3 mb-4">Отчеты (beta)</h1>
+    
+    <div class="row">
+        <div class="col-md-6 mb-4">
+            <div class="card h-100">
+                <div class="card-header">
+                    <h5 class="mb-0">🔧 Ошибки восстановления клиента</h5>
+                </div>
+                <div class="card-body">
+                    <p class="text-muted">Просмотр и управление ошибками восстановления клиентов на серверах 3X-UI.</p>
+                    <a href="{{ url_for('admin.reports_client_errors') }}" class="btn btn-primary">
+                        <i class="bi bi-exclamation-triangle"></i> Перейти к отчету
+                    </a>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6 mb-4">
+            <div class="card h-100">
+                <div class="card-header">
+                    <h5 class="mb-0">🛡️ Нарушения AbuseGuardX(В разработке)</h5>
+                </div>
+                <div class="card-body">
+                    <p class="text-muted">Просмотр нарушений лимита устройств, обнаруженных системой AbuseGuardX.</p>
+                    <a href="{{ url_for('admin.reports_abuse_violations') }}" class="btn btn-danger">
+                        <i class="bi bi-shield-exclamation"></i> Перейти к отчету
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

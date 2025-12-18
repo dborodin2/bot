@@ -1,0 +1,172 @@
+{% extends 'base.html' %}
+{% block title %}Gemini генерация{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <div class="row g-4">
+    <div class="col-12 col-lg-5">
+      <div class="card shadow-sm rounded-4 border-0">
+        <div class="card-body">
+          <h2 class="h5 mb-3">Настройки Gemini</h2>
+          <form method="post" action="{{ url_for('admin.gemini_save_settings') }}">
+            <div class="mb-3">
+              <label class="form-label">API ключ</label>
+              <input type="password" class="form-control" name="gemini_api_key" value="{{ settings.gemini_api_key }}" placeholder="AIza...">
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Модель</label>
+              <input type="text" class="form-control" name="gemini_model" value="{{ settings.gemini_model }}" placeholder="gemini-1.5-flash">
+            </div>
+            <div class="mb-3">
+              <label class="form-label">System prompt (необязательно)</label>
+              <textarea class="form-control" name="gemini_system_prompt" rows="3" placeholder="Правила стиля/тона...">{{ settings.gemini_system_prompt }}</textarea>
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Температура</label>
+              <input type="number" class="form-control" name="gemini_temperature" step="0.1" min="0" max="1.5" value="{{ settings.gemini_temperature }}">
+            </div>
+            <button type="submit" class="btn btn-primary">Сохранить</button>
+          </form>
+        </div>
+      </div>
+    </div>
+    <div class="col-12 col-lg-7">
+      <div class="card shadow-sm rounded-4 border-0">
+        <div class="card-body">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <h2 class="h5 mb-0">Сгенерировать текст новости</h2>
+            <button type="button" class="btn btn-outline-info btn-sm" id="analyzeLogsBtn">
+              <i class="bi bi-graph-up"></i> Анализ логов за 24ч
+            </button>
+          </div>
+          <form method="post" action="{{ url_for('admin.gemini_generate') }}">
+            <div class="mb-3">
+              <label class="form-label">Тема / Контекст</label>
+              <textarea class="form-control" name="prompt" rows="4" placeholder="Например: акция -30% на продление 30 дней, апгрейд серверов, новые локации..." required>{{ form.prompt if form else '' }}</textarea>
+            </div>
+            <div class="row">
+              <div class="col-12 col-md-4 mb-3">
+                <label class="form-label">Тон</label>
+                <select class="form-select" name="tone">
+                  <option value="" {% if not form or not form.tone %}selected{% endif %}>Нейтральный</option>
+                  <option value="рекламный" {% if form and form.tone=='рекламный' %}selected{% endif %}>Рекламный</option>
+                  <option value="дружелюбный" {% if form and form.tone=='дружелюбный' %}selected{% endif %}>Дружелюбный</option>
+                  <option value="официальный" {% if form and form.tone=='официальный' %}selected{% endif %}>Официальный</option>
+                </select>
+              </div>
+              <div class="col-6 col-md-4 mb-3">
+                <label class="form-label">Длина</label>
+                <select class="form-select" name="length">
+                  <option value="short" {% if not form or (form and form.length=='short') %}selected{% endif %}>Коротко</option>
+                  <option value="medium" {% if form and form.length=='medium' %}selected{% endif %}>Средне</option>
+                </select>
+              </div>
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Переопределить System prompt (опционально)</label>
+              <textarea class="form-control" name="system_prompt" rows="3" placeholder="Если нужно временно переопределить системную инструкцию для этой генерации...">{{ settings.gemini_system_prompt }}</textarea>
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Температура (для этой генерации)</label>
+              <input type="number" class="form-control" name="temperature" step="0.1" min="0" max="1.5" value="{{ settings.gemini_temperature }}">
+            </div>
+            <button type="submit" class="btn btn-success">Сгенерировать</button>
+          </form>
+        </div>
+      </div>
+
+      {% if generated_text %}
+      <div class="card shadow-sm rounded-4 border-0 mt-4">
+        <div class="card-body">
+          <h2 class="h5 mb-3">Результат</h2>
+          <form method="post" action="{{ url_for('admin.gemini_save') }}">
+            <div class="mb-2">
+              <label class="form-label">Название шаблона</label>
+              <input class="form-control" type="text" name="title" placeholder="Заголовок шаблона" value="Gemini: {{ (form.prompt[:40] + '...') if form and form.prompt and form.prompt|length>40 else (form.prompt or 'Новость') }}">
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Текст</label>
+              <textarea class="form-control" name="body" rows="8">{{ generated_text }}</textarea>
+            </div>
+            <div class="d-flex gap-2">
+              <button type="submit" class="btn btn-primary">Сохранить как шаблон</button>
+              <a href="{{ url_for('admin.users_list') }}" class="btn btn-outline-secondary">К отправке</a>
+            </div>
+          </form>
+        </div>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Logs Analysis -->
+<div class="modal fade" id="logsAnalysisModal" tabindex="-1" aria-labelledby="logsAnalysisModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="logsAnalysisModalLabel"><i class="bi bi-graph-up me-2"></i>Анализ логов за 24 часа</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button>
+      </div>
+      <div class="modal-body">
+        <div id="logsAnalysisLoading" class="text-center py-4">
+          <div class="spinner-border text-primary" role="status"><span class="visually-hidden">Загрузка...</span></div>
+          <div class="text-muted mt-2">Запрашиваем анализ у Gemini…</div>
+        </div>
+        <div id="logsAnalysisError" class="alert alert-warning d-none"></div>
+        <div id="logsAnalysisContent" class="d-none">
+          <h6 class="mb-2">Результат</h6>
+          <div id="logsAnalysisText" class="mb-3" style="white-space: pre-wrap;"></div>
+          <h6 class="mb-2">Ключевые метрики</h6>
+          <div id="logsAnalysisMetrics" class="small text-muted"></div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Закрыть</button>
+      </div>
+    </div>
+  </div>
+ </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  const analyzeBtn = document.getElementById('analyzeLogsBtn');
+  if (analyzeBtn) {
+    analyzeBtn.addEventListener('click', async function() {
+      const modalEl = document.getElementById('logsAnalysisModal');
+      const loading = document.getElementById('logsAnalysisLoading');
+      const content = document.getElementById('logsAnalysisContent');
+      const errorBox = document.getElementById('logsAnalysisError');
+      const textBox = document.getElementById('logsAnalysisText');
+      const metricsBox = document.getElementById('logsAnalysisMetrics');
+      if (!modalEl) return;
+      const modal = new bootstrap.Modal(modalEl);
+      loading.classList.remove('d-none');
+      content.classList.add('d-none');
+      errorBox.classList.add('d-none');
+      errorBox.textContent = '';
+      textBox.textContent = '';
+      metricsBox.textContent = '';
+      modal.show();
+      try {
+        const resp = await fetch('{{ url_for('admin.gemini_analyze_logs') }}', { method: 'POST' });
+        const data = await resp.json();
+        if (!resp.ok || !data.ok) {
+          throw new Error(data.error || ('HTTP ' + resp.status));
+        }
+        textBox.textContent = data.analysis || 'Нет данных';
+        const m = data.metrics || {};
+        metricsBox.textContent = `Новые: ${m.new_users||0}, Продления: ${m.renewals||0}, Платежи: ${m.payments_succeeded||0}, Перезапуски: ${m.bot_restarts||0}, Смены сервера: ${m.server_switches||0}, Активации multi: ${m.multi_activations||0}, Ошибки: ${m.errors||0}`;
+        loading.classList.add('d-none');
+        content.classList.remove('d-none');
+      } catch (e) {
+        loading.classList.add('d-none');
+        errorBox.textContent = 'Ошибка запроса: ' + (e && e.message ? e.message : 'unknown');
+        errorBox.classList.remove('d-none');
+      }
+    });
+  }
+});
+</script>
+{% endblock %}
+
+

@@ -1,0 +1,223 @@
+{% extends "base.html" %}
+
+{% block title %}Задачи - Админ панель{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="h3 mb-0">Задачи</h1>
+        <button type="button" class="btn btn-outline-danger" id="cleanup-tasks-btn">
+            <i class="bi bi-trash"></i> Очистить старые задачи (старше 7 дней)
+        </button>
+    </div>
+    
+    <!-- Задачи отправки новостей -->
+    <div class="card mb-4">
+        <div class="card-header">
+            <h5 class="mb-0">📢 Отправка новостей</h5>
+        </div>
+        <div class="card-body">
+            {% if news_tasks %}
+                <div class="table-responsive">
+                    <table class="table table-striped">
+                        <thead>
+                            <tr>
+                                <th>ID задачи</th>
+                                <th>Пользователей</th>
+                                <th>Статус</th>
+                                <th>Успешно</th>
+                                <th>Ошибок</th>
+                                <th>Создана</th>
+                                <th>Завершена</th>
+                                <th>Действия</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for task in news_tasks %}
+                            <tr>
+                                <td><code>{{ task.task_id }}</code></td>
+                                <td>{{ task.user_count }}</td>
+                                <td>
+                                    {% if task.status == 'running' %}
+                                        <span class="badge bg-warning">Выполняется</span>
+                                    {% elif task.status == 'completed' %}
+                                        <span class="badge bg-success">Завершена</span>
+                                    {% elif task.status == 'failed' %}
+                                        <span class="badge bg-danger">Ошибка</span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ task.success_count or 0 }}</td>
+                                <td>{{ task.failed_count or 0 }}</td>
+                                <td>{{ task.created_at[:19] }}</td>
+                                <td>{{ task.completed_at[:19] if task.completed_at else '-' }}</td>
+                                <td>
+                                    <a href="{{ url_for('admin.task_details', task_id=task.task_id) }}" 
+                                       class="btn btn-sm btn-outline-primary">Детали</a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <p class="text-muted">Нет задач отправки новостей</p>
+            {% endif %}
+        </div>
+    </div>
+    
+    <!-- Задачи проверки новых локаций -->
+    <div class="card mb-4">
+        <div class="card-header">
+            <h5 class="mb-0">📍 Проверка новых локаций</h5>
+        </div>
+        <div class="card-body">
+            {% if location_check_tasks %}
+                <div class="table-responsive">
+                    <table class="table table-striped">
+                        <thead>
+                            <tr>
+                                <th>ID задачи</th>
+                                <th>Пользователей</th>
+                                <th>Статус</th>
+                                <th>Успешно</th>
+                                <th>Ошибок</th>
+                                <th>Новых локаций</th>
+                                <th>Создана</th>
+                                <th>Завершена</th>
+                                <th>Действия</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for task in location_check_tasks %}
+                            <tr>
+                                <td><code>{{ task.task_id }}</code></td>
+                                <td>{{ task.user_count }}</td>
+                                <td>
+                                    {% if task.status == 'running' %}
+                                        <span class="badge bg-warning">Выполняется</span>
+                                    {% elif task.status == 'completed' %}
+                                        <span class="badge bg-success">Завершена</span>
+                                    {% elif task.status == 'failed' %}
+                                        <span class="badge bg-danger">Ошибка</span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ task.success_count or 0 }}</td>
+                                <td>{{ task.failed_count or 0 }}</td>
+                                <td>{{ task.new_locations_count or 0 }}</td>
+                                <td>{{ task.created_at[:19] }}</td>
+                                <td>{{ task.completed_at[:19] if task.completed_at else '-' }}</td>
+                                <td>
+                                    <a href="{{ url_for('admin.task_details', task_id=task.task_id) }}" 
+                                       class="btn btn-sm btn-outline-primary">Детали</a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <p class="text-muted">Нет задач проверки новых локаций</p>
+            {% endif %}
+        </div>
+    </div>
+    
+    <!-- Задачи миграции -->
+    <div class="card">
+        <div class="card-header">
+            <h5 class="mb-0">🔄 Миграции пользователей</h5>
+        </div>
+        <div class="card-body">
+            {% if migration_tasks %}
+                <div class="table-responsive">
+                    <table class="table table-striped">
+                        <thead>
+                            <tr>
+                                <th>ID задачи</th>
+                                <th>С сервера</th>
+                                <th>На сервер</th>
+                                <th>Пользователей</th>
+                                <th>Статус</th>
+                                <th>Перенесено</th>
+                                <th>Ошибок</th>
+                                <th>Создана</th>
+                                <th>Завершена</th>
+                                <th>Действия</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for task in migration_tasks %}
+                            <tr>
+                                <td><code>{{ task.task_id }}</code></td>
+                                <td>{{ task.from_server_id }}</td>
+                                <td>{{ task.to_server_id }}</td>
+                                <td>{{ task.user_count }}</td>
+                                <td>
+                                    {% if task.status == 'running' %}
+                                        <span class="badge bg-warning">Выполняется</span>
+                                    {% elif task.status == 'completed' %}
+                                        <span class="badge bg-success">Завершена</span>
+                                    {% elif task.status == 'failed' %}
+                                        <span class="badge bg-danger">Ошибка</span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ task.migrated_count or 0 }}</td>
+                                <td>{{ task.failed_count or 0 }}</td>
+                                <td>{{ task.created_at[:19] }}</td>
+                                <td>{{ task.completed_at[:19] if task.completed_at else '-' }}</td>
+                                <td>
+                                    <a href="{{ url_for('admin.task_details', task_id=task.task_id) }}" 
+                                       class="btn btn-sm btn-outline-primary">Детали</a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <p class="text-muted">Нет задач миграции</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const cleanupBtn = document.getElementById('cleanup-tasks-btn');
+    if (cleanupBtn) {
+        cleanupBtn.addEventListener('click', async function() {
+            if (!confirm('Вы уверены, что хотите удалить все завершенные задачи старше 7 дней?')) {
+                return;
+            }
+            
+            cleanupBtn.disabled = true;
+            cleanupBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Очистка...';
+            
+            try {
+                const response = await fetch('{{ url_for("admin.cleanup_old_tasks") }}', {
+                    method: 'POST',
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'Content-Type': 'application/json'
+                    }
+                });
+                
+                const data = await response.json();
+                
+                if (data.ok) {
+                    alert(data.message);
+                    location.reload();
+                } else {
+                    alert('Ошибка: ' + (data.error || 'Неизвестная ошибка'));
+                    cleanupBtn.disabled = false;
+                    cleanupBtn.innerHTML = '<i class="bi bi-trash"></i> Очистить старые задачи (старше 7 дней)';
+                }
+            } catch (error) {
+                alert('Ошибка при очистке задач: ' + error.message);
+                cleanupBtn.disabled = false;
+                cleanupBtn.innerHTML = '<i class="bi bi-trash"></i> Очистить старые задачи (старше 30 дней)';
+            }
+        });
+    }
+});
+</script>
+{% endblock %} 

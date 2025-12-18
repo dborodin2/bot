@@ -1,0 +1,230 @@
+{% extends "base.html" %}
+{% block title %}Режим разработчика - {{ super() }}{% endblock %}
+{% block content %}
+<h2 class="mb-4 text-danger">Режим разработчика</h2>
+<div class="mb-3">
+  <a href="{{ url_for('admin.db_editor') }}" class="btn btn-outline-primary"><i class="bi bi-table"></i> Редактор БД</a>
+</div>
+<div class="alert alert-warning">
+    <b>Внимание!</b> Все действия на этой странице <u>необратимы</u> и предназначены только для тестирования и отладки.
+</div>
+<form method="post" action="{{ url_for('admin.dev_tools') }}">
+    <div class="mb-4">
+        <button type="submit" name="action" value="clear_users" class="btn btn-danger btn-lg me-2" onclick="return confirm('Удалить всех пользователей из БД и XUI?')">
+            <i class="bi bi-person-x"></i> Очистить всех пользователей
+        </button>
+        <button type="submit" name="action" value="clear_payments" class="btn btn-warning btn-lg me-2" onclick="return confirm('Удалить все платежи?')">
+            <i class="bi bi-cash-coin"></i> Очистить платежи
+        </button>
+        <button type="submit" name="action" value="delete_users_empty_uuid" class="btn btn-outline-danger me-2" onclick="return confirm('Удалить пользователей без UUID?')">
+            <i class="bi bi-person-dash"></i> Удалить пользователей без UUID
+        </button>
+        <button type="submit" name="action" value="delete_users_not_renewed_month" class="btn btn-outline-danger me-2" onclick="return confirm('Удалить пользователей, кто не продлевал > 30 дней (истёкшие)?')">
+            <i class="bi bi-calendar-x"></i> Удалить не продлевавших > 30 дней
+        </button>
+        <input type="number" name="fake_count" min="1" max="1000" value="100" class="form-control d-inline-block me-2" style="width:120px;vertical-align:middle;" placeholder="Количество">
+        <input type="number" name="fake_days" min="1" max="365" value="10" class="form-control d-inline-block me-2" style="width:120px;vertical-align:middle;" placeholder="Дней подписки">
+        <button type="submit" name="action" value="generate_fake_users" class="btn btn-success btn-lg" onclick="return confirm('Сгенерировать фейковых пользователей?')">
+            <i class="bi bi-person-plus"></i> Сгенерировать фейковых пользователей
+        </button>
+    </div>
+</form>
+{% if result_message %}
+<div class="alert alert-info mt-4">{{ result_message|safe }}</div>
+{% endif %}
+{% if servers %}
+<h3 class="mb-3">Серверы (удаление)</h3>
+<div class="table-responsive mb-4">
+  <table class="table table-striped align-middle">
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Название</th>
+        <th>URL</th>
+        <th>Порт</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for s in servers %}
+      <tr>
+        <td>{{ s.id }}</td>
+        <td>{{ s.name }}</td>
+        <td>{{ s.url }}</td>
+        <td>{{ s.port }}</td>
+        <td class="text-end">
+          <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#confirmDeleteModal{{ s.id }}">
+            <i class="bi bi-server"></i> Удалить
+          </button>
+          <div class="modal fade" id="confirmDeleteModal{{ s.id }}" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog">
+              <div class="modal-content">
+                <div class="modal-header">
+                  <h5 class="modal-title">Подтверждение удаления</h5>
+                  <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                  <p>Вы действительно хотите удалить сервер "<b>{{ s.name }}</b>" (ID {{ s.id }})? Это действие необратимо.</p>
+                  <p>Чтобы подтвердить, введите точное имя сервера:</p>
+                  <input type="text" class="form-control" id="confirmNameInput{{ s.id }}" placeholder="{{ s.name }}">
+                </div>
+                <div class="modal-footer">
+                  <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                  <form method="post" action="{{ url_for('admin.dev_tools') }}" onsubmit="document.getElementById('confirmNameHidden{{ s.id }}').value = document.getElementById('confirmNameInput{{ s.id }}').value;">
+                    <input type="hidden" name="action" value="delete_server_dev">
+                    <input type="hidden" name="server_id" value="{{ s.id }}">
+                    <input type="hidden" id="confirmNameHidden{{ s.id }}" name="confirm_name" value="">
+                    <button type="submit" class="btn btn-danger">Удалить</button>
+                  </form>
+                </div>
+              </div>
+            </div>
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <div class="alert alert-warning">
+    Удаление здесь просто удаляет запись сервера из настроек. Подключение к серверу не требуется.
+  </div>
+  <div class="alert alert-info">
+    После изменения списка серверов <b>не забудьте перезагрузить настройки в боте</b>.
+  </div>
+  <a href="{{ url_for('admin.settings_servers') }}" class="btn btn-outline-secondary">Перейти к настройкам серверов</a>
+  <hr>
+</div>
+{% endif %}
+<div class="card card-elev mt-4">
+  <div class="card-body">
+    <div class="d-flex align-items-center justify-content-between mb-3">
+      <h5 class="mb-0">Control: последние обращения к подписке из Nginx</h5>
+      <button class="btn btn-sm btn-outline-primary" id="btnRefreshNginx">Обновить</button>
+    </div>
+    <div class="table-responsive table-elev">
+      <table class="table align-middle mb-0">
+        <thead>
+          <tr>
+            <th>Время</th>
+            <th>IP</th>
+            <th>Город</th>
+            <th>Регион</th>
+            <th>Страна</th>
+            <th>Часовой пояс</th>
+            <th>ASN</th>
+            <th>Пользователь</th>
+            <th>UUID</th>
+            <th>Device</th>
+            <th>UA</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="nginxAccessBody">
+          <tr><td colspan="12" class="text-center text-muted">Загрузка…</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="small text-muted mt-2">Источник: /var/log/nginx/access.log (можно переопределить в settings: nginx_access_log_path)</div>
+  </div>
+  </div>
+<h3 class="mb-3">HTML-редактор (Quill)</h3>
+<div id="quill-editor" style="height: 300px;"></div>
+<button type="button" class="btn btn-primary mt-3" onclick="showPreview()">Показать HTML-код</button>
+<button type="button" class="btn btn-outline-secondary mt-3 ms-2" onclick="copyPreview()">Скопировать</button>
+<div class="mt-4">
+    <h5>HTML-код для Telegram:</h5>
+    <pre id="quill-preview" class="border rounded p-3 bg-white" style="min-height:100px; white-space:pre-wrap; word-break:break-all;"></pre>
+</div>
+<link href="https://cdn.quilljs.com/1.3.6/quill.snow.css" rel="stylesheet">
+<script src="https://cdn.quilljs.com/1.3.6/quill.min.js"></script>
+<script>
+  var quill = new Quill('#quill-editor', {
+    theme: 'snow',
+    modules: {
+      toolbar: [
+        [{ header: [1, 2, false] }],
+        ['bold', 'italic', 'underline', 'strike'],
+        ['blockquote', 'code-block'],
+        [{ 'list': 'ordered'}, { 'list': 'bullet' }],
+        [{ 'script': 'sub'}, { 'script': 'super' }],
+        [{ 'indent': '-1'}, { 'indent': '+1' }],
+        [{ 'direction': 'rtl' }],
+        [{ 'size': ['small', false, 'large', 'huge'] }],
+        [{ 'color': [] }, { 'background': [] }],
+        [{ 'font': [] }],
+        [{ 'align': [] }],
+        ['link', 'image', 'video'],
+        ['clean']
+      ]
+    }
+  });
+  function showPreview() {
+    var html = quill.root.innerHTML;
+    document.getElementById('quill-preview').textContent = html;
+  }
+  function copyPreview() {
+    var pre = document.getElementById('quill-preview');
+    var range = document.createRange();
+    range.selectNodeContents(pre);
+    var sel = window.getSelection();
+    sel.removeAllRanges();
+    sel.addRange(range);
+    try {
+      document.execCommand('copy');
+    } catch (e) {}
+    sel.removeAllRanges();
+  }
+  // Nginx control loader
+  (function(){
+    const body = document.getElementById('nginxAccessBody');
+    const btn = document.getElementById('btnRefreshNginx');
+    async function loadNginx(){
+      try{
+        if(body) body.innerHTML = '<tr><td colspan="12" class="text-center text-muted">Загрузка…</td></tr>';
+        const resp = await fetch('{{ url_for('api.api_nginx_recent') }}');
+        if(!resp.ok) throw new Error('HTTP '+resp.status);
+        const data = await resp.json();
+        const items = (data.items||[]).slice().reverse();
+        let html = '';
+        for(const it of items){
+          const user = it.user||{};
+          const username = user.username ? (user.username.length>20 ? user.username.slice(0,20)+'…' : user.username) : '';
+          const tg = user.telegram_id ? `<code>${user.telegram_id}</code>${username?' / '+username:''}` : '-';
+          const uuid = it.uuid || '-';
+          const ip = it.ip || '-';
+          const ipi = it.ip_info || null;
+          const city = ipi?.city || '';
+          const region = ipi?.region || '';
+          const country = ipi?.country || ipi?.code || '';
+          const tz = ipi?.timezone || '';
+          const asnName = (ipi?.asn && ipi.asn.name) ? ipi.asn.name : '';
+          const asnId = (ipi?.asn && ipi.asn.id) ? ipi.asn.id : '';
+          const when = it.time || '-';
+          const dev = it.device || '-';
+          const ua = it.ua || '-';
+          const st = it.status || '-';
+          html += `<tr>
+            <td>${when}</td>
+            <td>${ip}</td>
+            <td>${city || '-'}</td>
+            <td>${region || '-'}</td>
+            <td>${country || '-'}</td>
+            <td>${tz || '-'}</td>
+            <td>${asnName || asnId || '-'}</td>
+            <td>${tg}</td>
+            <td><span class="text-monospace">${uuid}</span></td>
+            <td>${dev}</td>
+            <td><small class="text-muted">${ua}</small></td>
+            <td>${st}</td>
+          </tr>`;
+        }
+        if(body) body.innerHTML = html || '<tr><td colspan="12" class="text-center">Нет данных.</td></tr>';
+      }catch(e){
+        if(body) body.innerHTML = '<tr><td colspan="7" class="text-center text-danger">Ошибка загрузки</td></tr>';
+      }
+    }
+    if(btn) btn.addEventListener('click', loadNginx);
+    loadNginx();
+  })();
+</script>
+{% endblock %} 

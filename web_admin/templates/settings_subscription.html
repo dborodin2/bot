@@ -1,0 +1,237 @@
+{% extends "base.html" %}
+{% block title %}Настройки приложений - {{ super() }}{% endblock %}
+{% block content %}
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>📱 Настройки Subscription</h2>
+    </div>
+
+    <form method="post">
+        {% for category, settings in grouped_settings.items() %}
+        {% set cat_id = 'sub_group_' ~ loop.index %}
+        <div class="card card-elev mb-4 rounded-4">
+            <div class="card-header bg-body-tertiary d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">
+                    {% if category == '🟦 Happ' %}
+                        <img src="{{ url_for('static', filename='happ.png') }}" alt="Happ" style="width: 18px; height: 18px; vertical-align: -3px; margin-right: 6px;"> Happ ссылки
+                    {% elif category == '⚡ V2RayTun' %}
+                        <img src="{{ url_for('static', filename='v2.png') }}" alt="V2RayTun" style="width: 18px; height: 18px; vertical-align: -3px; margin-right: 6px;"> V2RayTun ссылки
+                    {% elif category == 'Доп возможности' %}
+                        <i class="bi bi-wrench-adjustable"></i> Доп возможности
+                    {% else %}
+                        {{ category }}
+                    {% endif %}
+                </h5>
+                {% if True %}
+                <button class="btn btn-sm btn-outline-secondary" type="button" data-bs-toggle="collapse" data-bs-target="#{{ cat_id }}" aria-expanded="false" aria-controls="{{ cat_id }}">
+                    Развернуть
+                </button>
+                {% endif %}
+            </div>
+            <div id="{{ cat_id }}" class="collapse">
+            <div class="card-body">
+                {% for setting in settings %}
+                <div class="mb-3">
+                    <label for="{{ setting.key }}" class="form-label">
+                        <strong>{{ setting.description }}</strong>
+                    </label>
+                    <div class="input-group">
+                        <span class="input-group-text">
+                            {% if setting.key == 'app_link_ios' %}
+                                <img src="{{ url_for('static', filename='app.png') }}" alt="Happ iOS" style="width: 16px; height: 16px;">
+                            {% elif setting.key == 'app_link_ios_global' %}
+                                <img src="{{ url_for('static', filename='app.png') }}" alt="Happ iOS Global" style="width: 16px; height: 16px;">
+                            {% elif setting.key == 'app_link_android' %}
+                                <img src="{{ url_for('static', filename='play.png') }}" alt="Happ Android" style="width: 16px; height: 16px;">
+                            {% elif setting.key == 'app_link_android_apk' %}
+                                <img src="{{ url_for('static', filename='github.png') }}" alt="Happ Android APK" style="width: 16px; height: 16px;">
+                            {% elif setting.key == 'app_link_windows' %}
+                                <img src="{{ url_for('static', filename='windows.png') }}" alt="Windows" style="width: 16px; height: 16px;">
+                            {% elif setting.key == 'app_link_mac' %}
+                                <img src="{{ url_for('static', filename='macos.png') }}" alt="macOS" style="width: 16px; height: 16px;">
+                            {% elif setting.key == 'app_link_linux' %}
+                                <img src="{{ url_for('static', filename='linux.png') }}" alt="Linux" style="width: 16px; height: 16px;">
+                            {% elif setting.key == 'app_link_hiddify_ios' %}
+                                <img src="{{ url_for('static', filename='hiddify.ico') }}" alt="Hiddify iOS" style="width: 16px; height: 16px;">
+                            {% elif setting.key == 'app_link_hiddify_android' %}
+                                <img src="{{ url_for('static', filename='hiddify.ico') }}" alt="Hiddify Android" style="width: 16px; height: 16px;">
+                            {% elif setting.key == 'app_link_v2raytun_ios' %}
+                                <img src="{{ url_for('static', filename='app.png') }}" alt="V2RayTun iOS" style="width: 16px; height: 16px;">
+                            {% elif setting.key == 'app_link_v2raytun_android' %}
+                                <img src="{{ url_for('static', filename='play.png') }}" alt="V2RayTun Android" style="width: 16px; height: 16px;">
+                            {% elif setting.key == 'app_link_v2raytun_windows' %}
+                                <img src="{{ url_for('static', filename='windows.png') }}" alt="V2RayTun Windows" style="width: 16px; height: 16px;">
+                            {% elif setting.key == 'app_link_v2raytun_mac' %}
+                                <img src="{{ url_for('static', filename='macos.png') }}" alt="V2RayTun macOS" style="width: 16px; height: 16px;">
+                            {% elif setting.key == 'announce_text' %}
+                                <i class="bi bi-megaphone"></i>
+                            {% elif setting.key == 'web_page_link' %}
+                                <i class="bi bi-link-45deg"></i>
+                            {% elif setting.key == 'profile_update_interval' %}
+                                <i class="bi bi-clock"></i>
+                            {% else %}
+                                <i class="bi bi-link-45deg"></i>
+                            {% endif %}
+                        </span>
+                        {% if setting.key == 'announce_text' %}
+                            <textarea class="form-control" 
+                                      id="{{ setting.key }}" 
+                                      name="{{ setting.key }}" 
+                                      rows="3"
+                                      maxlength="200"
+                                      placeholder="Введите текст объявления для клиентов Happ и V2RayTun (до 200 символов)">{{ setting.value }}</textarea>
+                        {% elif setting.key == 'profile_update_interval' %}
+                            <input type="number" 
+                                   class="form-control" 
+                                   id="{{ setting.key }}" 
+                                   name="{{ setting.key }}" 
+                                   value="{{ setting.value }}"
+                                   min="1"
+                                   max="24"
+                                   step="1"
+                                   placeholder="Введите интервал в часах (1-24)">
+                        {% elif setting.key == 'subscription_theme' %}
+                            <select class="form-select" id="{{ setting.key }}" name="{{ setting.key }}">
+                                {% set current = (setting.value or 'lavender') %}
+                                <option value="light" {% if current=='light' %}selected{% endif %}>Светлая MiniApp</option>
+                                <option value="dark" {% if current=='dark' %}selected{% endif %}>Тёмная MiniApp</option>
+                                <option value="lavender" {% if current=='lavender' %}selected{% endif %}>Ночная Лаванда базовая</option>
+                                <option value="darkbase" {% if current=='darkbase' %}selected{% endif %}>Тёмная базовая</option>
+                                <option value="base" {% if current=='base' %}selected{% endif %}>Базовый MiniApp</option>
+                                <option value="happcrypt" {% if current=='happcrypt' %}selected{% endif %}>Happ (crypt3)</option>
+                                <option value="plategapay" {% if current=='plategapay' %}selected{% endif %}>MiniApp PlategaPay</option>
+                                <option value="custom" {% if current=='custom' %}selected{% endif %}>Ваш Custom</option>
+                            </select>
+                        {% elif setting.key == 'subscription_plategapay' %}
+                            <input type="text" 
+                                   class="form-control" 
+                                   id="{{ setting.key }}" 
+                                   name="{{ setting.key }}" 
+                                   value="{{ setting.value }}"
+                                   placeholder="Настройки MiniApp PlategaPay">
+                        {% elif setting.key == 'happ_routing_settings' %}
+                            <input type="text" 
+                                   class="form-control" 
+                                   id="{{ setting.key }}" 
+                                   name="{{ setting.key }}" 
+                                   value="{{ setting.value }}"
+                                   placeholder="happ://routing/onadd/ewogIC...">
+                        {% elif setting.key == 'sub_extra_link_active' %}
+                            <input type="text" 
+                                   class="form-control" 
+                                   id="{{ setting.key }}" 
+                                   name="{{ setting.key }}" 
+                                   value="{{ setting.value }}"
+                                   placeholder="vless://0000-...@host:443?...#Название">
+                        {% elif setting.key == 'sub_extra_links_active' %}
+                            <div id="extraLinksGroup" class="w-100">
+                              {% for link in extra_links_list %}
+                              <div class="input-group mb-2 extra-link-row">
+                                <input type="text" class="form-control" name="sub_extra_links_active[]" value="{{ link }}" placeholder="vless://...">
+                                <button type="button" class="btn btn-outline-danger" onclick="this.closest('.extra-link-row').remove()">Удалить</button>
+                              </div>
+                              {% endfor %}
+                            </div>
+                            <div class="mt-2">
+                              <button type="button" class="btn btn-sm btn-outline-primary" onclick="addExtraLinkRow()">+ Добавить ссылку</button>
+                            </div>
+                        {% else %}
+                            <input type="text" 
+                                   class="form-control" 
+                                   id="{{ setting.key }}" 
+                                   name="{{ setting.key }}" 
+                                   value="{{ setting.value }}"
+                                   placeholder="Введите значение для {{ setting.description }}">
+                        {% endif %}
+                    </div>
+                    {% if setting.key == 'announce_text' %}
+                        <div class="d-flex justify-content-between align-items-center mt-1">
+                            <div class="form-text">
+                                <code>{{ setting.key }}</code>
+                                <br><small class="text-warning">Максимум 200 символов</small>
+                            </div>
+                            <small class="text-muted" id="char-count-{{ setting.key }}">{{ setting.value|length }}/200</small>
+                        </div>
+                    {% elif setting.key == 'profile_update_interval' %}
+                        <div class="form-text">
+                            <code>{{ setting.key }}</code>
+                            <br><small class="text-info">Интервал в часах (1-24)</small>
+                        </div>
+                    {% elif setting.key == 'happ_routing_settings' %}
+                        <div class="form-text">
+                            <code>{{ setting.key }}</code>
+                            <br><small class="text-info">Полная ссылка в формате happ://routing/onadd/&lt;base64&gt;. Если пусто — роутинг не добавляется.</small>
+                        </div>
+                    {% elif setting.key == 'sub_extra_link_active' %}
+                        <div class="form-text">
+                            <code>{{ setting.key }}</code>
+                            <br><small class="text-info">Если указано, эта VLESS ссылка будет добавлена в тело подписки для Активных клиентов (Happ и V2RayTun).</small>
+                        </div>
+                    {% elif setting.key == 'sub_extra_links_active' %}
+                        <div class="form-text">
+                            <code>{{ setting.key }}</code>
+                            <br><small class="text-info">Cписок ссылок. Кнопкой “+” можно добавлять неограниченно. Пустые строки игнорируются.</small>
+                        </div>
+                    {% else %}
+                        <div class="form-text">
+                            <code>{{ setting.key }}</code>
+                        </div>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </div>
+            </div>
+        </div>
+        {% endfor %}
+
+        <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+            <button type="submit" class="btn btn-primary btn-lg">
+                <i class="bi bi-check-circle"></i> Сохранить настройки
+            </button>
+        </div>
+    </form>
+
+    <div class="alert alert-info mt-4">
+        <h6><i class="bi bi-info-circle"></i> Информация о настройках</h6>
+        <ul class="mb-0">
+            <li><strong>Happ:</strong> Ссылки на приложения Happ для iOS, Android, Windows, macOS и Linux</li>
+            <li><strong>V2RayTun:</strong> Ссылки на приложение для iOS, Android, Windows, macOS</li>
+            <li><strong></strong>Мета-информация Happ и V2RayTun:</strong> Специальные настройки для клиентов Happ и V2RayTun (текст объявления, ссылка на веб-страницу и интервал обновления профиля)</li>
+            <li><strong>Доп возможности:</strong> Специальные настройки для клиентов Happ и др.</li>
+            <li>Все настройки сохраняются в базе данных и используются в xuiweb</li>
+        </ul>
+    </div>
+</div>
+
+<script>
+// Счетчик символов для announce_text
+document.addEventListener('DOMContentLoaded', function() {
+    const announceTextarea = document.getElementById('announce_text');
+    const charCount = document.getElementById('char-count-announce_text');
+    
+    if (announceTextarea && charCount) {
+        announceTextarea.addEventListener('input', function() {
+            const currentLength = this.value.length;
+            charCount.textContent = `${currentLength}/200`;
+            
+            if (currentLength > 200) {
+                charCount.classList.add('text-danger');
+            } else {
+                charCount.classList.remove('text-danger');
+            }
+        });
+    }
+});
+</script>
+<script>
+function addExtraLinkRow() {
+  const group = document.getElementById('extraLinksGroup');
+  if (!group) return;
+  const row = document.createElement('div');
+  row.className = 'input-group mb-2 extra-link-row';
+  row.innerHTML = '<input type="text" class="form-control" name="sub_extra_links_active[]" placeholder="vless://...">\
+                  <button type="button" class="btn btn-outline-danger" onclick="this.closest(\'.extra-link-row\').remove()">Удалить</button>';
+  group.appendChild(row);
+}
+</script>
+{% endblock %}

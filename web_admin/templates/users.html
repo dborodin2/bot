@@ -1,0 +1,948 @@
+{% extends "base.html" %}
+{% block title %}Пользователи - {{ super() }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="h2">Список пользователей</h1>
+    <div class="d-flex gap-2">
+        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#createUserModal">
+            <i class="bi bi-person-plus"></i> Создать пользователя
+        </button>
+        <a href="{{ url_for('admin.blocked_users_list') }}" class="btn btn-outline-danger">
+            <i class="bi bi-person-x-fill"></i> Заблокированные пользователи
+        </a>
+    </div>
+</div>
+
+<!-- Модальное окно: Загрузка списка пользователей -->
+<div class="modal fade" id="loadingUsersModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static" data-bs-keyboard="false">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content rounded-4">
+      <div class="modal-body text-center py-4">
+        <div class="spinner-border text-primary mb-3" role="status"><span class="visually-hidden">Загрузка...</span></div>
+        <div class="text-muted">Загружаю список пользователей…</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<form method="get" action="{{ url_for('admin.users_list') }}" class="mb-3 d-flex justify-content-center">
+  <div class="input-group" style="max-width: 720px;">
+    <select class="form-select" name="server_id" aria-label="Фильтр по серверу">
+      <option value="">Все серверы</option>
+      {% for s in servers %}
+        <option value="{{ s.id }}" {% if filter_server_id and filter_server_id == s.id %}selected{% endif %}>{{ s.name }}</option>
+      {% endfor %}
+    </select>
+    <input type="number" class="form-control" name="search_id" placeholder="Поиск по Telegram ID" value="{{ request.args.get('search_id', '') }}">
+    <button class="btn btn-primary" type="submit">Искать</button>
+    {% if request.args.get('search_id') or filter_server_id %}
+      <a href="{{ url_for('admin.users_list') }}" class="btn btn-outline-secondary">Сбросить</a>
+    {% endif %}
+  </div>
+</form>
+
+<div class="d-flex justify-content-center mb-4">
+  <button class="btn btn-sm btn-outline-secondary" type="button" data-bs-toggle="collapse" data-bs-target="#advancedFilters" aria-expanded="false" aria-controls="advancedFilters">
+    Расширенные фильтры
+  </button>
+  {% if expiring_3d or inactive_only or empty_uuid_only or paid_only or new_24h_only or top_traffic %}
+    <span class="badge bg-info ms-2">Активны</span>
+  {% endif %}
+  </div>
+
+<div class="collapse" id="advancedFilters">
+  <form method="get" action="{{ url_for('admin.users_list') }}" class="d-flex justify-content-center">
+    <div class="row g-2" style="max-width: 900px;">
+      <div class="col-12 col-md-3">
+        <div class="form-check">
+          <input class="form-check-input" type="checkbox" name="expiring_3d" id="expiring3d" value="1" {% if expiring_3d %}checked{% endif %}>
+          <label class="form-check-label" for="expiring3d">Подписка истекает ≤ 3 дней</label>
+        </div>
+      </div>
+      <div class="col-12 col-md-3">
+        <div class="form-check">
+          <input class="form-check-input" type="checkbox" name="inactive_only" id="inactiveOnly" value="1" {% if inactive_only %}checked{% endif %}>
+          <label class="form-check-label" for="inactiveOnly">Только неактивные</label>
+        </div>
+      </div>
+      <div class="col-12 col-md-3">
+        <div class="form-check">
+          <input class="form-check-input" type="checkbox" name="empty_uuid_only" id="emptyUuidOnly" value="1" {% if empty_uuid_only %}checked{% endif %}>
+          <label class="form-check-label" for="emptyUuidOnly">Пустой UUID</label>
+        </div>
+      </div>
+      <div class="col-12 col-md-3">
+        <div class="form-check">
+          <input class="form-check-input" type="checkbox" name="paid_only" id="paidOnly" value="1" {% if paid_only %}checked{% endif %}>
+          <label class="form-check-label" for="paidOnly">Купившие (успешная оплата)</label>
+        </div>
+      </div>
+      <div class="col-12 col-md-3">
+        <div class="form-check">
+          <input class="form-check-input" type="checkbox" name="new_24h_only" id="new24hOnly" value="1" {% if new_24h_only %}checked{% endif %}>
+          <label class="form-check-label" for="new24hOnly">Новые за 24 часа</label>
+        </div>
+      </div>
+      
+      <div class="col-12 col-md-3">
+        <div class="form-check">
+          <input class="form-check-input" type="checkbox" name="online_only" id="onlineOnly" value="1" {% if request.args.get('online_only') %}checked{% endif %}>
+          <label class="form-check-label" for="onlineOnly">Только онлайн</label>
+        </div>
+      </div>
+      <div class="col-12 col-md-3">
+        <div class="form-check">
+          <input class="form-check-input" type="checkbox" name="top_traffic" id="topTraffic" value="1" {% if top_traffic %}checked{% endif %}>
+          <label class="form-check-label" for="topTraffic">Топ по трафику</label>
+        </div>
+      </div>
+      <!-- Сохраняем уже выбранные базовые фильтры -->
+      <input type="hidden" name="server_id" value="{{ filter_server_id or '' }}">
+      <input type="hidden" name="search_id" value="{{ request.args.get('search_id', '') }}">
+      <div class="col-12 d-flex justify-content-center mt-2">
+        <button class="btn btn-primary" type="submit">Применить</button>
+        <a class="btn btn-outline-secondary ms-2" href="{{ url_for('admin.users_list') }}">Сбросить</a>
+      </div>
+    </div>
+  </form>
+</div>
+
+<form method="post" action="{{ url_for('admin.send_news') }}" id="usersForm">
+<div class="row justify-content-center">
+  <div class="col-12 col-md-8 col-lg-6">
+    <div class="card card-elev rounded-4 mb-4">
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-striped table-hover table-sm mb-0 table-elev">
+            <thead>
+              <tr>
+                <th><input type="checkbox" id="select_all" onclick="toggleAll(this)"></th>
+                <th>Telegram ID</th>
+                <th>Username</th>
+                <th>До окончания</th>
+                <th>Общий трафик</th>
+                <th>Limit IP</th>
+                <th>Онлайн</th>
+                <th>Активен</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for user in users %}
+              <tr {% if user.get('exceeds_limit_ip') %}class="table-danger" style="background-color: #dc3545 !important; border-left: 4px solid #b02a37 !important;"{% endif %}>
+                <td><input type="checkbox" name="user_ids" value="{{ user['telegram_id'] }}" class="user-checkbox" data-user-id="{{ user['telegram_id'] }}"></td>
+                <td><code {% if user.get('exceeds_limit_ip') %}style="color: #fff !important;"{% endif %}>{{ user['telegram_id'] }}</code></td>
+                <td {% if user.get('exceeds_limit_ip') %}style="color: #fff !important;"{% endif %}>
+                  {% set uname = user['username'] or 'N/A' %}
+                  <span title="{{ uname }}">{{ uname if uname|length <= 20 else uname[:20] ~ '…' }}</span>
+                </td>
+                <td>
+                  {% if user['subscription_end_date'] %}
+                    {% if user['subscription_end_date'] is string %}
+                      {% set days_left = 0 %}
+                    {% else %}
+                      {% set days_left = (user['subscription_end_date'] - now).days %}
+                    {% endif %}
+                    {% if days_left >= 0 %}
+                      <span {% if user.get('exceeds_limit_ip') %}style="color: #fff !important;"{% endif %}>{{ days_left }} дн.</span>
+                    {% else %}
+                      <span class="text-danger">Истекла</span>
+                    {% endif %}
+                  {% else %}
+                    <span {% if user.get('exceeds_limit_ip') %}style="color: #fff !important;"{% else %}class="text-muted"{% endif %}>Нет</span>
+                  {% endif %}
+                </td>
+                <td>
+                  {% set total_mb = (traffic_totals_mb.get(user['telegram_id']) if traffic_totals_mb else 0) %}
+                  {% set mb = (total_mb or 0) %}
+                  {% if mb >= 1024 %}
+                    <span class="badge bg-info">{{ '%.2f'|format(mb / 1024) }} GB</span>
+                  {% else %}
+                    <span class="badge bg-info">{{ '%.1f'|format(mb) }} MB</span>
+                  {% endif %}
+                </td>
+                <td>
+                  {% set lim = user.get('limit_ip', 0) %}
+                  {% if lim is none or lim == 0 %}
+                    <span class="badge bg-secondary">∞</span>
+                  {% else %}
+                    <span class="badge bg-dark">{{ lim }}</span>
+                  {% endif %}
+                </td>
+                <td>
+                  {% set sids = (online_map.get(user['telegram_id']) if online_map else None) %}
+                  {% set lim = user.get('limit_ip', 0) %}
+                  {% set exceeds_limit = (sids and lim > 0 and sids|length > lim) %}
+                  {% if sids %}
+                    <span class="badge badge-online online-badge {% if exceeds_limit %}bg-danger{% endif %}" data-server-ids="{{ sids|join(',') }}" data-bs-toggle="tooltip" data-bs-placement="top" title="{% if exceeds_limit %}Превышен лимит IP! Онлайн на {{ sids|length }} серверах при лимите {{ lim }}{% endif %}">Online</span>
+                    <small {% if user.get('exceeds_limit_ip') %}style="color: #fff !important; font-weight: 600;" class="ms-1"{% else %}class="text-muted ms-1"{% endif %}>ID: {{ sids|join(',') }}</small>
+                  {% else %}
+                    <span class="badge bg-secondary">Offline</span>
+                  {% endif %}
+                </td>
+                <td>
+                  {% if user['is_active'] %}
+                    <span class="badge bg-success">Активен</span>
+                  {% else %}
+                    <span class="badge bg-secondary">Не активен</span>
+                  {% endif %}
+                </td>
+                <td>
+                  <div class="btn-group btn-group-sm" role="group" aria-label="Действия">
+                    <a href="{{ url_for('admin.user_details', telegram_id=user['telegram_id']) }}" class="btn btn-outline-secondary" title="Открыть профиль">
+                      <i class="bi bi-box-arrow-up-right"></i>
+                    </a>
+                    <button type="button" class="btn btn-outline-danger" title="Удалить пользователя" onclick="deleteUser('{{ user.telegram_id }}')">
+                      <i class="bi bi-trash"></i>
+                    </button>
+                  </div>
+                </td>
+              </tr>
+              {% else %}
+              <tr>
+                <td colspan="7" class="text-center">Пользователи не найдены.</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    
+    {# Перенесенная пагинация: теперь над формой отправки новости #}
+    {% if total_pages > 1 %}
+    {% set filters_qs = [] %}
+    {% if filter_server_id %}{% set _ = filters_qs.append('server_id=' ~ filter_server_id) %}{% endif %}
+    {% if request.args.get('search_id') %}{% set _ = filters_qs.append('search_id=' ~ request.args.get('search_id')|urlencode) %}{% endif %}
+    {% if expiring_3d %}{% set _ = filters_qs.append('expiring_3d=1') %}{% endif %}
+    {% if inactive_only %}{% set _ = filters_qs.append('inactive_only=1') %}{% endif %}
+    {% if empty_uuid_only %}{% set _ = filters_qs.append('empty_uuid_only=1') %}{% endif %}
+    {% if paid_only %}{% set _ = filters_qs.append('paid_only=1') %}{% endif %}
+    {% if new_24h_only %}{% set _ = filters_qs.append('new_24h_only=1') %}{% endif %}
+    {% if request.args.get('online_only') %}{% set _ = filters_qs.append('online_only=1') %}{% endif %}
+    
+    {% if top_traffic %}{% set _ = filters_qs.append('top_traffic=1') %}{% endif %}
+    {% set base_qs = '&'.join(filters_qs) %}
+    <nav aria-label="Page navigation" class="mt-4">
+      <ul class="pagination justify-content-center">
+        <li class="page-item {% if page == 1 %}disabled{% endif %}">
+          <a class="page-link" href="{{ url_for('admin.users_list', page=page-1) }}{% if base_qs %}&{{ base_qs }}{% endif %}">‹</a>
+        </li>
+        {% set ns = namespace(last_printed=0) %}
+        {% for p in range(1, total_pages + 1) %}
+          {% set is_first = (p == 1) %}
+          {% set is_last = (p == total_pages) %}
+          {% set in_window = (p >= page - 1 and p <= page + 1) %}
+          {% if is_first or is_last or in_window %}
+            {% if p > ns.last_printed + 1 %}
+              <li class="page-item disabled"><span class="page-link">…</span></li>
+            {% endif %}
+            <li class="page-item {% if p == page %}active{% endif %}">
+              <a class="page-link" href="{{ url_for('admin.users_list', page=p) }}{% if base_qs %}&{{ base_qs }}{% endif %}">{{ p }}</a>
+            </li>
+            {% set ns.last_printed = p %}
+          {% endif %}
+        {% endfor %}
+        <li class="page-item {% if page == total_pages %}disabled{% endif %}">
+          <a class="page-link" href="{{ url_for('admin.users_list', page=page+1) }}{% if base_qs %}&{{ base_qs }}{% endif %}">›</a>
+        </li>
+      </ul>
+    </nav>
+    {% endif %}
+
+    <div class="card mb-4">
+      <div class="card-body">
+        <h5 class="mb-3">Отправить новость выбранным пользователям</h5>
+        <div class="alert alert-warning mb-2" role="alert" style="font-size: 0.95em;">
+          <i class="bi bi-exclamation-triangle-fill me-1"></i>
+          Сначала выберите пользователей, затем введите текст новости и отправьте.
+        </div>
+        {% if news_templates and news_templates|length > 0 %}
+        <div class="mb-2">
+          <label for="newsTemplateSelect" class="form-label">Шаблон новости:</label>
+          <select id="newsTemplateSelect" class="form-select">
+            <option value="">— Выберите шаблон —</option>
+            {% for tpl in news_templates %}
+              <option value="{{ tpl.body|e }}" data-btn-text="{{ (tpl.custom_btn_text or '')|e }}" data-btn-url="{{ (tpl.custom_btn_url or '')|e }}">{{ tpl.title }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        {% endif %}
+        <div class="mb-3">
+          <textarea class="form-control" name="news_text" id="newsTextArea" rows="3" placeholder="Введите текст новости..." required></textarea>
+        </div>
+
+        <div class="row g-3 mb-3">
+          <div class="col-12 col-md-6">
+            <label for="customBtnText" class="form-label">Название кастомной кнопки </label>
+            <input type="text" class="form-control" id="customBtnText" name="custom_btn_text" placeholder="Например: Открыть сайт">
+            <div class="form-text">Если заполнить оба поля, к новости добавится ваша кнопка.</div>
+          </div>
+          <div class="col-12 col-md-6">
+            <label for="customBtnUrl" class="form-label">Ссылка для кнопки</label>
+            <input type="url" class="form-control" id="customBtnUrl" name="custom_btn_url" placeholder="https://example.com">
+            <div class="form-text">Начинается с http:// или https://</div>
+          </div>
+        </div>       
+
+        <div class="mb-2">
+          <label class="p-2 border rounded d-flex justify-content-between align-items-center" for="add_renew_btn" style="cursor: pointer;">
+            <div>
+              <strong>Показать кнопку продления</strong>
+              <div class="form-text mt-0">Статус: <span class="badge bg-secondary" id="renew-status-badge">Выключен</span></div>
+            </div>
+            <div class="form-check form-switch">
+              <input class="form-check-input" type="checkbox" role="switch" id="add_renew_btn" name="add_renew_btn" style="font-size: 1.5rem;">
+            </div>
+          </label>
+        </div>
+
+        <div class="mb-3">
+          <label class="p-2 border rounded d-flex justify-content-between align-items-center" for="add_referral_btn" style="cursor: pointer;">
+            <div>
+              <strong>Показать кнопку "Реферальная программа"</strong>
+              <div class="form-text mt-0">Статус: <span class="badge bg-secondary" id="referral-status-badge">Выключен</span></div>
+            </div>
+            <div class="form-check form-switch">
+              <input class="form-check-input" type="checkbox" role="switch" id="add_referral_btn" name="add_referral_btn" style="font-size: 1.5rem;">
+            </div>
+          </label>
+        </div>
+
+        <div class="mb-3">
+          <label class="p-2 border rounded d-flex justify-content-between align-items-center" for="send_ins_video" style="cursor: pointer;">
+            <div>
+              <strong>Прикрепить видео-инструкцию (ins.mp4)</strong>
+              <div class="form-text mt-0">Сначала отправим видео, затем текст. Используется кэшированный file_id.</div>
+            </div>
+            <div class="form-check form-switch">
+              <input class="form-check-input" type="checkbox" role="switch" id="send_ins_video" name="send_ins_video" style="font-size: 1.5rem;">
+            </div>
+          </label>
+        </div>
+
+        <div class="d-flex flex-wrap flex-row gap-2 align-items-center mb-2" style="overflow-x: auto;">
+          <button type="submit" class="btn btn-success flex-shrink-0">Отправить новость</button>
+          <button type="button" class="btn btn-outline-secondary flex-shrink-0" id="clearSelectionBtn">Очистить выбор</button>
+          <button type="button" class="btn btn-outline-primary btn-sm flex-shrink-0" id="selectAllUsersBtn" title="Выбрать всех пользователей"><i class="bi bi-check2-all"></i> Все</button>
+          <button type="button" class="btn btn-outline-info btn-sm flex-shrink-0" id="selectPaidUsersBtn" title="Выбрать купивших подписку"><i class="bi bi-cash-coin"></i> Купившие</button>
+          <button type="button" class="btn btn-outline-warning btn-sm flex-shrink-0" id="selectExpiredUsersBtn" title="Выбрать истекшие"><i class="bi bi-hourglass-bottom"></i> Истекшие</button>
+          <span class="ms-3 text-muted flex-shrink-0" id="selectedCount">Выбрано: 0</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</form>
+ 
+<!-- JSON: список серверов для тултипов -->
+<script type="application/json" id="servers-json">{{ servers|tojson|safe }}</script>
+
+
+<script>
+// Ключ для localStorage
+const STORAGE_KEY = 'selected_users';
+
+// --- Сохранение состояния чекбоксов рассылки ---
+const RENEW_CHECKBOX_KEY = 'send_news_add_renew_btn';
+const REFERRAL_CHECKBOX_KEY = 'send_news_add_referral_btn';
+
+// Функция для получения всех выбранных пользователей из localStorage
+function getAllSelectedUsers() {
+    const savedIds = localStorage.getItem(STORAGE_KEY);
+    return savedIds ? JSON.parse(savedIds) : [];
+}
+
+// Функция для сохранения всех выбранных пользователей в localStorage
+function saveAllSelectedUsers(selectedIds) {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(selectedIds));
+    updateSelectedCount();
+}
+
+// Функция для добавления пользователя к выбранным
+function addUserToSelection(userId) {
+    const selectedIds = getAllSelectedUsers();
+    if (!selectedIds.includes(userId)) {
+        selectedIds.push(userId);
+        saveAllSelectedUsers(selectedIds);
+    }
+}
+
+// Функция для удаления пользователя из выбранных
+function removeUserFromSelection(userId) {
+    const selectedIds = getAllSelectedUsers();
+    const index = selectedIds.indexOf(userId);
+    if (index > -1) {
+        selectedIds.splice(index, 1);
+        saveAllSelectedUsers(selectedIds);
+    }
+}
+
+// Функция для восстановления выбранных пользователей на текущей странице
+function restoreSelectedUsers() {
+    const selectedIds = getAllSelectedUsers();
+    const checkboxes = document.querySelectorAll('.user-checkbox');
+    
+    checkboxes.forEach(cb => {
+        const userId = cb.value;
+        if (selectedIds.includes(userId)) {
+            cb.checked = true;
+        } else {
+            cb.checked = false;
+        }
+    });
+    
+    updateSelectAllState();
+    updateSelectedCount();
+}
+
+// Функция для обновления состояния "выбрать все"
+function updateSelectAllState() {
+    const checkboxes = document.querySelectorAll('.user-checkbox');
+    const selectAllCheckbox = document.getElementById('select_all');
+    const checkedCount = document.querySelectorAll('.user-checkbox:checked').length;
+    
+    if (checkedCount === 0) {
+        selectAllCheckbox.checked = false;
+        selectAllCheckbox.indeterminate = false;
+    } else if (checkedCount === checkboxes.length) {
+        selectAllCheckbox.checked = true;
+        selectAllCheckbox.indeterminate = false;
+    } else {
+        selectAllCheckbox.checked = false;
+        selectAllCheckbox.indeterminate = true;
+    }
+}
+
+// Функция для обновления счетчика выбранных (показывает общее количество)
+function updateSelectedCount() {
+    const totalSelected = getAllSelectedUsers().length;
+    document.getElementById('selectedCount').textContent = `Выбрано: ${totalSelected}`;
+}
+
+// Функция для очистки всех выборов
+function clearAllSelections() {
+    const checkboxes = document.querySelectorAll('.user-checkbox');
+    checkboxes.forEach(cb => cb.checked = false);
+    document.getElementById('select_all').checked = false;
+    localStorage.removeItem(STORAGE_KEY);
+    updateSelectedCount();
+}
+
+// Функция для выбора всех пользователей на текущей странице
+function toggleAll(source) {
+    const checkboxes = document.querySelectorAll('.user-checkbox');
+    const selectedIds = getAllSelectedUsers();
+    
+    checkboxes.forEach(cb => {
+        const userId = cb.value;
+        if (source.checked) {
+            cb.checked = true;
+            if (!selectedIds.includes(userId)) {
+                selectedIds.push(userId);
+            }
+        } else {
+            cb.checked = false;
+            const index = selectedIds.indexOf(userId);
+            if (index > -1) {
+                selectedIds.splice(index, 1);
+            }
+        }
+    });
+    
+    saveAllSelectedUsers(selectedIds);
+}
+
+// Функция-хелпер для управления статусом переключателей
+function setupToggle(checkboxId, badgeId, storageKey) {
+    const toggle = document.getElementById(checkboxId);
+    const badge = document.getElementById(badgeId);
+
+    function updateStatus(isChecked) {
+        if (isChecked) {
+            badge.textContent = 'Включен';
+            badge.classList.remove('bg-secondary');
+            badge.classList.add('bg-success');
+        } else {
+            badge.textContent = 'Выключен';
+            badge.classList.remove('bg-success');
+            badge.classList.add('bg-secondary');
+        }
+    }
+
+    if (toggle && badge) {
+        // Восстановление состояния при загрузке
+        const savedState = localStorage.getItem(storageKey);
+        if (savedState === '1') {
+            toggle.checked = true;
+        }
+        updateStatus(toggle.checked);
+
+        // Обработчик изменений
+        toggle.addEventListener('change', function() {
+            updateStatus(this.checked);
+            localStorage.setItem(storageKey, this.checked ? '1' : '0');
+        });
+    }
+}
+
+// Обработчик изменения состояния чекбоксов
+document.addEventListener('DOMContentLoaded', function() {
+    // Восстанавливаем выбранных пользователей
+    restoreSelectedUsers();
+    
+    // Добавляем обработчики событий для чекбоксов
+    const checkboxes = document.querySelectorAll('.user-checkbox');
+    checkboxes.forEach(cb => {
+        cb.addEventListener('change', function() {
+            const userId = this.value;
+            if (this.checked) {
+                addUserToSelection(userId);
+            } else {
+                removeUserFromSelection(userId);
+            }
+            updateSelectAllState();
+        });
+    });
+    
+    // Обработчик для "выбрать все"
+    const selectAllCheckbox = document.getElementById('select_all');
+    selectAllCheckbox.addEventListener('change', function() {
+        toggleAll(this);
+    });
+    
+    // Обработчик для кнопки "Очистить выбор"
+    const clearButton = document.getElementById('clearSelectionBtn');
+    if (clearButton) {
+        clearButton.addEventListener('click', function(e) {
+            e.preventDefault();
+            clearAllSelections();
+        });
+    }
+
+    // Настраиваем новые переключатели
+    setupToggle('add_renew_btn', 'renew-status-badge', RENEW_CHECKBOX_KEY);
+    setupToggle('add_referral_btn', 'referral-status-badge', REFERRAL_CHECKBOX_KEY);
+
+    // Очищаем чекбоксы после отправки формы
+    const usersForm = document.getElementById('usersForm');
+    if (usersForm) {
+        usersForm.addEventListener('submit', function() {
+            localStorage.removeItem(RENEW_CHECKBOX_KEY);
+            localStorage.removeItem(REFERRAL_CHECKBOX_KEY);
+        });
+    }
+
+    // --- Подстановка шаблона новости ---
+    var templateSelect = document.getElementById('newsTemplateSelect');
+    var newsTextArea = document.getElementById('newsTextArea');
+    if (templateSelect && newsTextArea) {
+        templateSelect.addEventListener('change', function() {
+            const opt = this.options[this.selectedIndex];
+            const body = this.value || '';
+            const btnText = opt ? (opt.getAttribute('data-btn-text') || '') : '';
+            const btnUrl = opt ? (opt.getAttribute('data-btn-url') || '') : '';
+            if (body) newsTextArea.value = body;
+            const btnTextEl = document.getElementById('customBtnText');
+            const btnUrlEl = document.getElementById('customBtnUrl');
+            if (btnTextEl) btnTextEl.value = btnText;
+            if (btnUrlEl) btnUrlEl.value = btnUrl;
+        });
+    }
+
+    // Показ модального окна для тяжёлого фильтра "топ по трафику"
+    function showHeavyOpModal() {
+        try {
+            var el = document.getElementById('heavyOpModal');
+            if (!el) return;
+            var modal = new bootstrap.Modal(el, { backdrop: 'static', keyboard: false });
+            modal.show();
+        } catch (e) {}
+    }
+    // При отправке формы расширенных фильтров — показать модалку загрузки
+    const advFilters = document.querySelector('#advancedFilters form');
+    if (advFilters) {
+        advFilters.addEventListener('submit', function() {
+            try {
+                var el = document.getElementById('loadingUsersModal');
+                if (!el) return;
+                var modal = new bootstrap.Modal(el, { backdrop: 'static', keyboard: false });
+                modal.show();
+            } catch (e) {}
+        });
+    }
+    // При клике по пагинации — показать модалку загрузки
+    document.querySelectorAll('.pagination a.page-link').forEach(function(a){
+        a.addEventListener('click', function(){
+            try {
+                var el = document.getElementById('loadingUsersModal');
+                if (!el) return;
+                var modal = new bootstrap.Modal(el, { backdrop: 'static', keyboard: false });
+                modal.show();
+            } catch (e) {}
+        });
+    });
+
+    // --- Подсказки (tooltips) с именами серверов для "Online" ---
+    try {
+        const jsonEl = document.getElementById('servers-json');
+        const SERVERS = jsonEl ? JSON.parse(jsonEl.textContent || '[]') : [];
+        const ID_TO_NAME = {};
+        (SERVERS || []).forEach(s => { if (s && (s.id !== undefined)) ID_TO_NAME[String(s.id)] = s.name || ('ID ' + s.id); });
+        document.querySelectorAll('.online-badge[data-server-ids]')
+          .forEach(el => {
+            const ids = (el.getAttribute('data-server-ids') || '').split(',').map(s => s.trim()).filter(Boolean);
+            const names = ids.map(id => ID_TO_NAME[id] || ('ID ' + id));
+            const title = names.length ? ('Серверы: ' + names.join(', ')) : 'Онлайн';
+            el.setAttribute('title', title);
+            try { new bootstrap.Tooltip(el); } catch (e) {}
+          });
+    } catch (e) {}
+});
+
+// Обработчик отправки формы
+const usersForm = document.getElementById('usersForm');
+usersForm.addEventListener('submit', function(e) {
+    e.preventDefault(); // Всегда предотвращаем стандартную отправку формы
+    
+    const selectedIds = getAllSelectedUsers();
+    
+    if (selectedIds.length === 0) {
+        alert('Выберите хотя бы одного пользователя!');
+        return;
+    }
+    
+    // Подтверждение перед отправкой
+    if (!confirm(`Отправить новость ${selectedIds.length} выбранным пользователям?`)) {
+        return;
+    }
+    
+    // Показываем модальное окно ожидания
+    const modal = new bootstrap.Modal(document.getElementById('newsSendingModal'));
+    modal.show();
+    
+    // Блокируем кнопку отправки
+    const submitBtn = usersForm.querySelector('button[type="submit"]');
+    if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = '<i class="bi bi-hourglass-split"></i> Отправка...';
+    }
+    
+    // Собираем данные формы
+    const formData = new FormData(usersForm);
+    const newsData = {
+        user_ids: selectedIds,
+        news_text: formData.get('news_text') || '',
+        add_renew_btn: formData.has('add_renew_btn'),
+        add_referral_btn: formData.has('add_referral_btn'),
+        send_ins_video: formData.has('send_ins_video'),
+        custom_btn_text: formData.get('custom_btn_text') || '',
+        custom_btn_url: formData.get('custom_btn_url') || ''
+    };
+    
+    // Отправляем через AJAX с JSON (более эффективно для больших списков)
+    fetch('{{ url_for("admin.send_news") }}', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-Requested-With': 'XMLHttpRequest'
+        },
+        body: JSON.stringify(newsData)
+    })
+    .then(response => {
+        // Проверяем статус ответа
+        if (!response.ok) {
+            return response.json().then(data => {
+                throw new Error(data.error || `HTTP ${response.status}`);
+            });
+        }
+        return response.json();
+    })
+    .then(data => {
+        if (data.success) {
+            // Очищаем localStorage
+            localStorage.removeItem(STORAGE_KEY);
+            // Закрываем модальное окно и перенаправляем
+            modal.hide();
+            window.location.href = '{{ url_for("admin.users_list") }}';
+        } else {
+            alert(data.error || 'Ошибка при отправке новости');
+            modal.hide();
+            if (submitBtn) {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = 'Отправить новость';
+            }
+        }
+    })
+    .catch(error => {
+        console.error('Ошибка:', error);
+        alert('Ошибка при отправке новости: ' + error.message);
+        modal.hide();
+        if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = 'Отправить новость';
+        }
+    });
+});
+
+// --- Переключатель "YooKassa: только СБП" удалён: настройка перенесена в общие настройки ---
+// --- Массовый выбор пользователей со всех страниц ---
+document.getElementById('selectAllUsersBtn').addEventListener('click', function(e) {
+    e.preventDefault();
+    fetch('{{ url_for("api.api_all_user_ids") }}')
+      .then(r => r.json())
+      .then(data => {
+        if (data.user_ids) {
+          saveAllSelectedUsers(data.user_ids.map(String));
+          restoreSelectedUsers();
+        }
+      });
+});
+
+document.getElementById('selectPaidUsersBtn').addEventListener('click', function(e) {
+    e.preventDefault();
+    fetch('{{ url_for("api.api_paid_user_ids") }}')
+      .then(r => r.json())
+      .then(data => {
+        if (data.user_ids) {
+          saveAllSelectedUsers(data.user_ids.map(String));
+          restoreSelectedUsers();
+        }
+      });
+});
+
+document.getElementById('selectExpiredUsersBtn').addEventListener('click', function(e) {
+    e.preventDefault();
+    fetch('{{ url_for("api.api_expired_user_ids") }}')
+      .then(r => r.json())
+      .then(data => {
+        if (data.user_ids) {
+          saveAllSelectedUsers(data.user_ids.map(String));
+          restoreSelectedUsers();
+        }
+      });
+});
+</script>
+
+<!-- Modal: Создать пользователя -->
+<div class="modal fade" id="createUserModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content rounded-4">
+      <div class="modal-header">
+        <h5 class="modal-title">Создать пользователя</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <form method="post" action="{{ url_for('admin.users_list') }}">
+        <input type="hidden" name="action" value="create_user_manual">
+        <div class="modal-body">
+          <div class="mb-3">
+            <label class="form-label">Telegram ID</label>
+            <input type="number" class="form-control" name="telegram_id" required placeholder="123456789">
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Username</label>
+            <input type="text" class="form-control" name="username" placeholder="username">
+          </div>
+          
+          <div class="row g-2 align-items-end">
+            <div class="col-6">
+              <label class="form-label">Дней подписки (если нужно)</label>
+              <input type="number" class="form-control" name="days_to_add" min="1" placeholder="30">
+              <div class="form-text">Если пусто — возьмём из указанной даты окончания.</div>
+            </div>
+          </div>
+          <div class="row g-2">
+            <div class="col-6">
+              <label class="form-label">Режим подписки</label>
+              <select class="form-select" name="subscription_mode">
+                <option value="one" selected>Один сервер</option>
+                <option value="multi">Локации (multi)</option>
+              </select>
+            </div>
+            <div class="col-6">
+              <label class="form-label">Лимит устройств</label>
+              <input type="number" class="form-control" name="limit_ip" value="0" min="0">
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Отмена</button>
+          <button type="submit" class="btn btn-primary">Создать</button>
+        </div>
+      </form>
+    </div>
+  </div>
+  </div>
+
+<!-- Модальное окно для долгой операции (топ по трафику) -->
+<div class="modal fade" id="heavyOpModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static" data-bs-keyboard="false">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content rounded-4">
+      <div class="modal-body text-center py-4">
+        <div class="spinner-border text-primary mb-3" role="status"><span class="visually-hidden">Загрузка...</span></div>
+        <h6 class="mb-1">Фильтр «Топ по трафику»</h6>
+        <div class="text-muted small">Подождите… это сложная операция при большом количестве пользователей и серверов и может занять до 1 минуты.</div>
+      </div>
+    </div>
+  </div>
+  </div>
+
+<style>
+/* Стили для переключателей, аналогичные странице бэкапа */
+.form-check-input[type="checkbox"].form-check-input {
+    cursor: pointer;
+    transition: background-color .2s ease-in-out, border-color .2s ease-in-out, box-shadow .2s ease-in-out, background-position .2s ease-in-out;
+}
+.form-check-input[type="checkbox"].form-check-input:focus {
+    border-color: #ced4da;
+    box-shadow: 0 0 0 0.25rem rgba(108, 117, 125, 0.5);
+}
+.form-check-input[type="checkbox"].form-check-input:checked:focus {
+    border-color: #198754;
+    box-shadow: 0 0 0 0.25rem rgba(25, 135, 84, 0.5);
+}
+@media (max-width: 767.98px) {
+  .btn, .btn-sm {
+    font-size: 1rem;
+    padding: 0.5rem 0.75rem;
+  }
+  .flex-row.gap-2 > * {
+    margin-right: 0.5rem !important;
+    margin-bottom: 0.5rem !important;
+  }
+  #selectedCount {
+    margin-left: 0.5rem !important;
+  }
+}
+  /* Мягкое свечение и легкое мигание для Online */
+  .badge-online {
+    background-color: #28a745;
+    color: #fff;
+    box-shadow: 0 0 0px rgba(40, 167, 69, 0.0);
+    animation: onlinePulse 2.2s ease-in-out infinite;
+  }
+  @keyframes onlinePulse {
+    0%   { box-shadow: 0 0 0px rgba(40,167,69,0.0); opacity: 1; }
+    50%  { box-shadow: 0 0 12px rgba(40,167,69,0.55); opacity: 0.92; }
+    100% { box-shadow: 0 0 0px rgba(40,167,69,0.0); opacity: 1; }
+  }
+  
+  /* Красное выделение для превышения лимита IP */
+  tr.table-danger {
+    background-color: #dc3545 !important;
+    border-left: 4px solid #b02a37 !important;
+  }
+  tr.table-danger td,
+  tr.table-danger code,
+  tr.table-danger span:not(.badge) {
+    color: #fff !important;
+  }
+  tr.table-danger .badge {
+    border: 1px solid rgba(255, 255, 255, 0.3);
+  }
+  /* Поддержка темной темы */
+  [data-bs-theme="dark"] tr.table-danger {
+    background-color: #dc3545 !important;
+    border-left: 4px solid #ff6b6b !important;
+  }
+  [data-bs-theme="dark"] tr.table-danger td,
+  [data-bs-theme="dark"] tr.table-danger code,
+  [data-bs-theme="dark"] tr.table-danger span:not(.badge) {
+    color: #fff !important;
+  }
+</style>
+
+<!-- Модальное окно ожидания отправки новостей -->
+<div class="modal fade" id="newsSendingModal" tabindex="-1" aria-labelledby="newsSendingModalLabel" aria-hidden="true" data-bs-backdrop="static" data-bs-keyboard="false">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="newsSendingModalLabel">
+          <i class="bi bi-hourglass-split text-primary"></i> Отправка новости
+        </h5>
+      </div>
+      <div class="modal-body">
+        <div class="text-center">
+          <div class="spinner-border text-primary mb-3" role="status">
+            <span class="visually-hidden">Отправка...</span>
+          </div>
+          <h6 class="mb-3">Идет отправка новости...</h6>
+          <div class="alert alert-warning">
+            <i class="bi bi-exclamation-triangle"></i>
+            <strong>Важно!</strong> Не закрывайте и не обновляйте эту страницу до завершения отправки, 
+            чтобы избежать дублирования новостей.
+          </div>
+          <p class="text-muted mb-0">
+            Это может занять несколько минут в зависимости от количества пользователей.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Скрытая форма для удаления пользователя -->
+<form id="deleteUserForm" method="post" style="display: none;">
+</form>
+
+<script>
+// Функция для удаления пользователя
+async function deleteUser(telegramId) {
+    if (!confirm('Удалить пользователя ' + telegramId + '? Это действие необратимо!')) return;
+    try {
+        const url = '{{ url_for("admin.delete_user", telegram_id=0) }}'.replace('/0', '/' + telegramId);
+        const resp = await fetch(url, { method: 'POST', headers: { 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin' });
+        const ct = resp.headers.get('Content-Type') || '';
+        const data = ct.includes('application/json') ? await resp.json() : {};
+        if (!resp.ok || !data.ok) {
+            alert('Ошибка удаления пользователя' + (data.error ? ': ' + data.error : ''));
+            return;
+        }
+        // Удаляем строку из таблицы: надёжно ищем по чекбоксу
+        let tr = null;
+        const cb = document.querySelector(`input.user-checkbox[value="${telegramId}"]`);
+        if (cb) tr = cb.closest('tr');
+        if (!tr) {
+            const codeCells = Array.from(document.querySelectorAll('tbody td code'));
+            const codeEl = codeCells.find(el => el.textContent.trim() === String(telegramId));
+            if (codeEl) tr = codeEl.closest('tr');
+        }
+        if (tr) tr.remove();
+        // Показать модальное окно об успешном удалении
+        const msg = (data && data.message) ? data.message : ('Пользователь ' + telegramId + ' удалён.');
+        const msgEl = document.getElementById('deleteSuccessMessage');
+        if (msgEl) msgEl.textContent = msg;
+        const modalEl = document.getElementById('deleteSuccessModal');
+        if (modalEl) {
+            const m = new bootstrap.Modal(modalEl);
+            m.show();
+        } else {
+            // Fallback: alert, если модалка недоступна
+            alert(msg);
+        }
+    } catch (e) {
+        alert('Ошибка сети при удалении пользователя');
+    }
+}
+</script>
+
+<!-- Модальное окно успешного удаления пользователя -->
+<div class="modal fade" id="deleteSuccessModal" tabindex="-1" aria-labelledby="deleteSuccessModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="deleteSuccessModalLabel"><i class="bi bi-check-circle text-success"></i> Успешно</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <div id="deleteSuccessMessage">Пользователь удалён.</div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-primary" data-bs-dismiss="modal">Ок</button>
+      </div>
+    </div>
+  </div>
+  </div>
+
+{% endblock %} 

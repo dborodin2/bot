@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} - {{ super() }}{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+        <div class="card">
+            <div class="card-header">
+                <h3 class="card-title mb-0">{{ title }}</h3>
+            </div>
+            <div class="card-body">
+                <form method="post">
+                    <div class="mb-3">
+                        <label for="name" class="form-label">Название тарифа *</label>
+                        <input type="text" class="form-control" id="name" name="name" 
+                               value="{{ tariff.name or 'Продлить на x дней' }}" required>
+                        <div class="form-text">Краткое название тарифа (например: "Месяц", "3 месяца")</div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="days" class="form-label">Количество дней *</label>
+                                <input type="number" class="form-control" id="days" name="days" 
+                                       value="{{ tariff.days or '' }}" min="1" max="365" required>
+                                <div class="form-text">Срок действия подписки в днях</div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="price" class="form-label">Цена *</label>
+                                <input type="number" class="form-control" id="price" name="price" 
+                                       value="{{ tariff.price or '' }}" min="0" step="0.01" required>
+                                <div class="form-text">Стоимость тарифа</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="currency" class="form-label">Валюта</label>
+                                <select class="form-select" id="currency" name="currency">
+                                    <option value="RUB" {% if tariff.currency == 'RUB' %}selected{% endif %}>RUB (Рубли)</option>
+                                    <option value="⭐ (Telegram Stars)" {% if tariff.currency == '⭐ (Telegram Stars)' %}selected{% endif %}>⭐ (Telegram Stars)</option>
+                                    <option value="USDT" {% if tariff.currency == 'USDT' %}selected{% endif %}>USDT (CryptoBot)</option>
+                                    <option value="TON" {% if tariff.currency == 'TON' %}selected{% endif %}>TON (CryptoBot)</option>
+                                    <option value="BTC" {% if tariff.currency == 'BTC' %}selected{% endif %}>BTC (CryptoBot)</option>
+                                    <option value="ETH" {% if tariff.currency == 'ETH' %}selected{% endif %}>ETH (CryptoBot)</option>
+                                    <option value="USDC" {% if tariff.currency == 'USDC' %}selected{% endif %}>USDC (CryptoBot)</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="sort_order" class="form-label">Порядок сортировки</label>
+                                <input type="number" class="form-control" id="sort_order" name="sort_order" 
+                                       value="{{ tariff.sort_order or 0 }}" min="0">
+                                <div class="form-text">Меньше число = выше в списке</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="description" class="form-label">Описание</label>
+                        <textarea class="form-control" id="description" name="description" rows="3">{{ tariff.description or '' }}</textarea>
+                        <div class="form-text">Дополнительное описание тарифа (необязательно)</div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="limit_ip" class="form-label">Лимит устройств (0 = без лимита)</label>
+                        <input type="number" class="form-control" id="limit_ip" name="limit_ip" value="{{ tariff.limit_ip or 0 }}" min="0">
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Способ оплаты *</label>
+                        <select class="form-select" id="payment_method" name="payment_method" required>
+                            <option value="yookassa" {% if tariff.payment_method == 'yookassa' or not tariff.payment_method %}selected{% endif %}>YooKassa</option>
+                            <option value="tgstar" {% if tariff.payment_method == 'tgstar' %}selected{% endif %}>Telegram (TG Star)</option>
+							<option value="cryptobot" {% if tariff.payment_method == 'cryptobot' %}selected{% endif %}>CryptoBot</option>
+                            <option value="yoomoney" {% if tariff.payment_method == 'yoomoney' %}selected{% endif %}>YooMoney</option>
+                            <option value="platega" {% if tariff.payment_method == 'platega' %}selected{% endif %}>Platega (СБП)</option>
+                        </select>
+                        <div class="form-text">Для какого способа оплаты доступен тариф</div>
+                    </div>
+                    
+                    {% if tariff.id %}
+                    <div class="mb-3">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="is_active" name="is_active" 
+                                   {% if tariff.is_active %}checked{% endif %}>
+                            <label class="form-check-label" for="is_active">
+                                Тариф активен
+                            </label>
+                            <div class="form-text">Неактивные тарифы не отображаются пользователям</div>
+                        </div>
+                    </div>
+                    {% endif %}
+                    
+                    <div class="d-flex justify-content-between">
+                        <a href="{{ url_for('admin.tariffs_list', method=tariff.payment_method) if tariff.payment_method else url_for('admin.tariffs_list') }}" class="btn btn-secondary">
+                            <i class="bi bi-arrow-left"></i> Назад к списку
+                        </a>
+                        <button type="submit" class="btn btn-success">
+                            <i class="bi bi-check-circle"></i> 
+                            {% if tariff.id %}Сохранить изменения{% else %}Создать тариф{% endif %}
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        
+        {% if tariff.id %}
+        <div class="mt-4">
+            <div class="alert alert-warning">
+                <h5><i class="bi bi-exclamation-triangle"></i> Важно!</h5>
+                <ul class="mb-0">
+                    <li>Изменения вступят в силу сразу после сохранения</li>
+                    <li>Если тариф неактивен, он не будет отображаться пользователям</li>
+                    <li>Порядок сортировки временно не используется!</li>
+                </ul>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %} 

@@ -1,0 +1,71 @@
+{% extends 'base.html' %}
+{% block title %}Создать пользователя - {{ super() }}{% endblock %}
+{% block content %}
+<div class="container-fluid">
+  <div class="row">
+    <div class="col-12 col-md-8 col-lg-6 mx-auto">
+      <div class="card shadow-sm rounded-4 border-0 mb-4">
+        <div class="card-body">
+          <h4 class="card-title mb-3">Создать пользователя</h4>
+          <form method="post" action="{{ url_for('admin.create_user') }}">
+            <div class="mb-3">
+              <label class="form-label" for="telegram_id">Telegram ID</label>
+              <input type="number" class="form-control" id="telegram_id" name="telegram_id" required>
+            </div>
+            <div class="mb-3">
+              <label class="form-label" for="username">Username (необязательно)</label>
+              <input type="text" class="form-control" id="username" name="username" placeholder="Если пусто — будет email как у X-UI">
+            </div>
+            <div class="mb-3">
+              <label class="form-label" for="expiry_date">Дата окончания (ГГГГ-ММ-ДД)</label>
+              <input type="date" class="form-control" id="expiry_date" name="expiry_date" required>
+            </div>
+            <div class="mb-3">
+              <label class="form-label" for="limit_ip">Лимит устройств</label>
+              <input type="number" class="form-control" id="limit_ip" name="limit_ip" min="1" max="20" step="1" value="1" required>
+              <div class="form-text">Число от 1 до 20</div>
+            </div>
+            <div class="mb-3 form-check">
+              <input type="checkbox" class="form-check-input" id="is_trial_used" name="is_trial_used" checked>
+              <label class="form-check-label" for="is_trial_used">Триал использован</label>
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Режим подписки</label>
+              <div>
+                <div class="form-check form-check-inline">
+                  <input class="form-check-input" type="radio" name="subscription_mode" id="mode_one" value="one" checked>
+                  <label class="form-check-label" for="mode_one">Один сервер</label>
+                </div>
+                <div class="form-check form-check-inline">
+                  <input class="form-check-input" type="radio" name="subscription_mode" id="mode_multi" value="multi">
+                  <label class="form-check-label" for="mode_multi">Локации (multi)</label>
+                </div>
+              </div>
+              <div class="form-text">В режиме multi после создания будут созданы копии на серверах-локациях.</div>
+            </div>
+            <div class="d-flex justify-content-end gap-2">
+              <a href="{{ url_for('admin.users_list') }}" class="btn btn-outline-secondary">Отмена</a>
+              <button type="submit" class="btn btn-primary">Создать</button>
+            </div>
+          </form>
+        </div>
+      </div>
+      {% if servers %}
+      <div class="card shadow-sm rounded-4 border-0">
+        <div class="card-body">
+          <h5 class="card-title mb-2">Доступные серверы</h5>
+          <ul class="list-group list-group-flush">
+            {% for s in servers %}
+            <li class="list-group-item d-flex justify-content-between align-items-center">
+              <span>{{ s.name }} (ID: {{ s.id }})</span>
+              {% if s.is_location %}<span class="badge bg-info">Локация</span>{% endif %}
+            </li>
+            {% endfor %}
+          </ul>
+        </div>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

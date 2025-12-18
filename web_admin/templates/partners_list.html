@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% block title %}Партнёрская программа - {{ super() }}{% endblock %}
+{% block content %}
+<div class="container-fluid">
+  <div class="row">
+    <div class="col-12">
+      <h2 class="mb-4">💠 Партнёрская программа</h2>
+      
+      <div class="card shadow-sm rounded-4 border-0">
+        <div class="card-body">
+          <form class="row g-2 align-items-end mb-3" method="get" action="{{ url_for('admin.partners_list') }}">
+            <div class="col-sm-3">
+              <label for="id" class="form-label">Поиск по Telegram ID</label>
+              <input type="number" class="form-control" id="id" name="id" value="{{ q_id }}" placeholder="Например, 123456789" />
+            </div>
+            <div class="col-sm-3">
+              <label for="sort" class="form-label">Сортировка</label>
+              <select class="form-select" id="sort" name="sort">
+                <option value="ref" {% if sort=='ref' %}selected{% endif %}>По приглашённым (по убыв.)</option>
+                <option value="pay" {% if sort=='pay' %}selected{% endif %}>По платежам (по убыв.)</option>
+                <option value="bal" {% if sort=='bal' %}selected{% endif %}>По балансу (по убыв.)</option>
+                <option value="id" {% if sort=='id' %}selected{% endif %}>По ID (по убыв.)</option>
+              </select>
+            </div>
+            <div class="col-sm-3">
+              <button type="submit" class="btn btn-primary">Применить</button>
+            </div>
+            <div class="col-12">
+              <p class="text-muted mb-0">Всего партнёров: <strong>{{ total }}</strong></p>
+            </div>
+          </form>
+          
+          {% if partners %}
+          <div class="table-responsive">
+            <table class="table table-hover">
+              <thead>
+                <tr>
+                  <th>Telegram ID</th>
+                  <th>Имя</th>
+                  <th>Код партнёра</th>
+                  <th>Баланс, ₽</th>
+                  <th>Приглашено</th>
+                  <th>Успешных платежей</th>
+                  <th>Действия</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for p in partners %}
+                <tr>
+                  <td><code>{{ p.telegram_id }}</code></td>
+                  <td>
+                    {% if p.username %}
+                      <span title="{{ p.username }}">{{ p.username }}</span>
+                    {% else %}
+                      —
+                    {% endif %}
+                  </td>
+                  <td><code>{{ p.partner_ref_code }}</code></td>
+                  <td><strong>{{ p.balance }}</strong></td>
+                  <td>{{ p.referrals_count }}</td>
+                  <td>{{ p.payments_count }}</td>
+                  <td>
+                    <a href="{{ url_for('admin.partner_details', telegram_id=p.telegram_id) }}" class="btn btn-sm btn-primary">Подробнее</a>
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          
+          <!-- Pagination -->
+          {% if total_pages > 1 %}
+          <nav>
+            <ul class="pagination justify-content-center">
+              {% if page > 1 %}
+              <li class="page-item">
+                <a class="page-link" href="{{ url_for('admin.partners_list', page=page-1, id=q_id, sort=sort) }}">Назад</a>
+              </li>
+              {% endif %}
+              
+              {% for p in range(1, total_pages + 1) %}
+                {% if p == page %}
+                <li class="page-item active"><span class="page-link">{{ p }}</span></li>
+                {% elif p <= 3 or p > total_pages - 3 or (p >= page - 2 and p <= page + 2) %}
+                <li class="page-item"><a class="page-link" href="{{ url_for('admin.partners_list', page=p, id=q_id, sort=sort) }}">{{ p }}</a></li>
+                {% elif p == 4 or p == total_pages - 3 %}
+                <li class="page-item disabled"><span class="page-link">...</span></li>
+                {% endif %}
+              {% endfor %}
+              
+              {% if page < total_pages %}
+              <li class="page-item">
+                <a class="page-link" href="{{ url_for('admin.partners_list', page=page+1, id=q_id, sort=sort) }}">Вперёд</a>
+              </li>
+              {% endif %}
+            </ul>
+          </nav>
+          {% endif %}
+          {% else %}
+          <p class="text-muted">Партнёров пока нет.</p>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+

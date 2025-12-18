@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% block title %}Миграция - {{ super() }}{% endblock %}
+{% block content %}
+<h2 class="mb-4">Массовая миграция пользователей</h2>
+
+<div class="alert alert-warning">
+    <strong>⚠️ Критически важно:</strong> Миграцию следует выполнять на <b>чистый Inbound</b> (без существующих клиентов), чтобы избежать ошибок дубликатов и медленного поштучного переноса. 
+    При соблюдении этих условий вы получите <b>быстрый и корректный результат</b> (пакетная обработка по 1000 клиентов).
+    <br><br>
+    Если на целевом Inbound уже есть клиенты с такими же email, миграция автоматически переключится на поштучную обработку, что значительно замедлит процесс.
+</div>
+
+<div class="alert alert-info">
+    <strong>ℹ️ Важно:</strong> Миграция работает с основными назначенными серверами пользователей (поле current_server_id). 
+    Локации (location_servers) не переносятся, так как они управляются отдельно в режиме "Локации".
+    <br>
+    При миграции <u>ничего не удаляется на старом сервере</u> автоматически и <u>пользователям не отправляется уведомление</u> о смене сервера. 
+    При необходимости <b>отправьте пользователям новость</b> через раздел «Пользователи».
+</div>
+
+<form method="get" class="mb-4">
+    <div class="row g-3 align-items-end">
+        <div class="col-md-5">
+            <label for="from_server" class="form-label">С какого сервера</label>
+            <div class="input-group">
+                <select class="form-select" id="from_server" name="from_server">
+                    <option value="">Выберите...</option>
+                    {% for server in servers %}
+                    <option value="{{ server.id }}" {% if selected_from == server.id %}selected{% endif %}>{{ server.name }} (ID: {{ server.id }})</option>
+                    {% endfor %}
+                </select>
+                <span class="input-group-text">или</span>
+                <input type="number" class="form-control" name="from_server_manual" placeholder="ID вручную" value="{{ selected_from or '' }}">
+            </div>
+            <div class="form-text">Если исходный сервер удалён из списка, введите его ID вручную</div>
+        </div>
+        <div class="col-md-4">
+            <label for="to_server" class="form-label">На какой сервер</label>
+            <select class="form-select" id="to_server" name="to_server" required>
+                <option value="">Выберите...</option>
+                {% for server in servers %}
+                <option value="{{ server.id }}" {% if selected_to == server.id %}selected{% endif %}>{{ server.name }} (ID: {{ server.id }})</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-4">
+            <button type="submit" class="btn btn-primary">Показать пользователей</button>
+        </div>
+    </div>
+</form>
+{% if users and selected_from and selected_to %}
+<form method="post">
+    <input type="hidden" name="from_server" value="{{ selected_from }}">
+    <input type="hidden" name="to_server" value="{{ selected_to }}">
+    <div class="mb-3">
+        <b>Пользователи для переноса ({{ users|length }}):</b>
+        <small class="text-muted d-block mb-2">Показаны пользователи с основным сервером (current_server_id)</small>
+        <ul class="list-group mt-2">
+            {% for user in users %}
+            <li class="list-group-item">ID: {{ user.telegram_id }} | {{ user.username or 'Без username' }} | до {{ user.subscription_end_date }}</li>
+            {% endfor %}
+        </ul>
+    </div>
+    {% if total_pages > 1 %}
+    <nav aria-label="Page navigation" class="mt-3">
+      <ul class="pagination justify-content-center">
+        <li class="page-item {% if page == 1 %}disabled{% endif %}">
+          <a class="page-link" href="?from_server={{ selected_from }}&to_server={{ selected_to }}&page={{ page-1 }}">‹</a>
+        </li>
+        {% set ns = namespace(last_printed=0) %}
+        {% for p in range(1, total_pages + 1) %}
+          {% set is_first = (p == 1) %}
+          {% set is_last = (p == total_pages) %}
+          {% set in_window = (p >= page - 1 and p <= page + 1) %}
+          {% if is_first or is_last or in_window %}
+            {% if p > ns.last_printed + 1 %}
+              <li class="page-item disabled"><span class="page-link">…</span></li>
+            {% endif %}
+            <li class="page-item {% if p == page %}active{% endif %}">
+              <a class="page-link" href="?from_server={{ selected_from }}&to_server={{ selected_to }}&page={{ p }}">{{ p }}</a>
+            </li>
+            {% set ns.last_printed = p %}
+          {% endif %}
+        {% endfor %}
+        <li class="page-item {% if page == total_pages %}disabled{% endif %}">
+          <a class="page-link" href="?from_server={{ selected_from }}&to_server={{ selected_to }}&page={{ page+1 }}">›</a>
+        </li>
+      </ul>
+    </nav>
+    {% endif %}
+    <button type="submit" class="btn btn-danger btn-lg mt-3">Перенести всех</button>
+</form>
+{% endif %}
+{% if migration_result %}
+    <div class="alert alert-success mt-4">Успешно перенесено: {{ migration_result.migrated|length }}<br>Ошибок: {{ migration_result.failed|length }}</div>
+    {% if migration_result.failed %}
+    <div class="alert alert-warning">Не удалось перенести:<br>
+        <ul>
+        {% for user in migration_result.failed %}
+            <li>ID: {{ user.telegram_id }} | {{ user.username or 'Без username' }}</li>
+        {% endfor %}
+        </ul>
+    </div>
+    {% endif %}
+    {% if migration_result.error_details %}
+    <div class="alert alert-danger mt-2"><b>Детали ошибок:</b><br>
+        <ul>
+        {% for err in migration_result.error_details %}
+            <li>{{ err }}</li>
+        {% endfor %}
+        </ul>
+    </div>
+    {% endif %}
+{% endif %}
+
+<script>
+// Автоматически выбираем первый сервер в поле "На какой сервер", если он не выбран
+document.addEventListener('DOMContentLoaded', function() {
+    const toServerSelect = document.getElementById('to_server');
+    if (toServerSelect && !toServerSelect.value && toServerSelect.options.length > 1) {
+        // Выбираем первый сервер (пропускаем опцию "Выберите...")
+        toServerSelect.selectedIndex = 1;
+    }
+});
+</script>
+{% endblock %} 

@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Перенаправление...</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+            padding: 24px;
+            background: #1a1a1a;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .container {
+            max-width: 500px;
+            width: 100%;
+            background: #2d2d2d;
+            border-radius: 16px;
+            padding: 40px 24px;
+            text-align: center;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+            border: 1px solid #3d3d3d;
+        }
+        
+        .icon {
+            font-size: 64px;
+            margin-bottom: 24px;
+            animation: pulse 2s ease-in-out infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% {
+                transform: scale(1);
+                opacity: 1;
+            }
+            50% {
+                transform: scale(1.1);
+                opacity: 0.8;
+            }
+        }
+        
+        h1 {
+            color: #ffffff;
+            font-size: 24px;
+            font-weight: 600;
+            margin-bottom: 16px;
+        }
+        
+        .loading-text {
+            color: #b0b0b0;
+            font-size: 16px;
+            margin-bottom: 32px;
+        }
+        
+        .warning-box {
+            background: #3a2a1f;
+            border: 1px solid #ff9800;
+            border-radius: 12px;
+            padding: 16px;
+            margin-top: 24px;
+            text-align: left;
+        }
+        
+        .warning-box .warning-icon {
+            color: #ff9800;
+            font-size: 20px;
+            margin-right: 8px;
+            vertical-align: middle;
+        }
+        
+        .warning-box .warning-text {
+            color: #ffb74d;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+        
+        .warning-box .support-link {
+            color: #4fc3f7;
+            text-decoration: none;
+            font-weight: 500;
+            margin-top: 8px;
+            display: inline-block;
+        }
+        
+        .warning-box .support-link:hover {
+            text-decoration: underline;
+        }
+        
+        #fallback {
+            display: none;
+            margin-top: 24px;
+            padding-top: 24px;
+            border-top: 1px solid #3d3d3d;
+        }
+        
+        #fallback p {
+            color: #b0b0b0;
+            font-size: 14px;
+            margin-bottom: 12px;
+        }
+        
+        #fallback a {
+            color: #4fc3f7;
+            text-decoration: none;
+            font-weight: 500;
+            padding: 10px 20px;
+            background: #3d3d3d;
+            border-radius: 8px;
+            display: inline-block;
+            transition: background 0.2s;
+        }
+        
+        #fallback a:hover {
+            background: #4d4d4d;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="icon">🚀</div>
+        <h1>Открываем приложение...</h1>
+        <p class="loading-text">Пожалуйста, подождите</p>
+        
+        {% if support_link %}
+        <div class="warning-box">
+            <span class="warning-icon">⚠️</span>
+            <span class="warning-text">
+                Если ничего не происходит, обратитесь в <a href="{{ support_link }}" class="support-link" target="_blank">поддержку</a>.
+            </span>
+        </div>
+        {% else %}
+        <div class="warning-box">
+            <span class="warning-icon">⚠️</span>
+            <span class="warning-text">
+                Если ничего не происходит, обратитесь в поддержку.
+            </span>
+        </div>
+        {% endif %}
+        
+        <div id="fallback">
+            <p>Если приложение не открылось автоматически:</p>
+            <a href="{{ target }}" id="fallback-link">Нажмите сюда для открытия</a>
+        </div>
+    </div>
+    
+    <script>
+        window.onload = function() {
+            var target = "{{ target }}";
+            var fallbackEl = document.getElementById('fallback');
+            var fallbackLink = document.getElementById('fallback-link');
+            
+            // Пытаемся открыть приложение
+            try {
+                window.location.href = target;
+            } catch(e) {
+                console.error('Ошибка редиректа:', e);
+            }
+            
+            // Показываем fallback ссылку через 1.5 секунды
+            setTimeout(function() {
+                fallbackEl.style.display = 'block';
+            }, 1500);
+        };
+    </script>
+</body>
+</html>
+

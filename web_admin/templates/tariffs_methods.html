@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% block title %}Тарифы — выбор метода оплаты - {{ super() }}{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2>Тарифы — выберите метод оплаты</h2>
+    </div>
+
+<div class="row g-4">
+    <div class="col-sm-6 col-lg-4">
+        <div class="card h-100 border-primary">
+            <div class="card-body d-flex flex-column">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h5 class="card-title mb-0"><i class="bi bi-credit-card"></i> YooKassa</h5>
+                    <span class="badge bg-primary">{{ counts.get('yookassa', 0) }}</span>
+                </div>
+                <p class="text-muted mb-4">Тарифы для оплаты через YooKassa</p>
+                <div class="mt-auto d-flex gap-2">
+                    <a class="btn btn-primary" href="{{ url_for('admin.tariffs_list', method='yookassa') }}">Открыть</a>
+                    <a class="btn btn-outline-primary" href="{{ url_for('admin.tariff_add', payment_method='yookassa') }}"><i class="bi bi-plus-circle"></i> Добавить</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-sm-6 col-lg-4">
+        <div class="card h-100 border-info">
+            <div class="card-body d-flex flex-column">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h5 class="card-title mb-0"><i class="bi bi-stars"></i> TG Star</h5>
+                    <span class="badge bg-info text-dark">{{ counts.get('tgstar', 0) }}</span>
+                </div>
+                <p class="text-muted mb-4">Тарифы для оплаты Telegram Stars</p>
+                <div class="mt-auto d-flex gap-2">
+                    <a class="btn btn-info text-dark" href="{{ url_for('admin.tariffs_list', method='tgstar') }}">Открыть</a>
+                    <a class="btn btn-outline-info" href="{{ url_for('admin.tariff_add', payment_method='tgstar') }}"><i class="bi bi-plus-circle"></i> Добавить</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-sm-6 col-lg-4">
+        <div class="card h-100 border-success">
+            <div class="card-body d-flex flex-column">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h5 class="card-title mb-0"><i class="bi bi-currency-exchange"></i> CryptoBot</h5>
+                    <span class="badge bg-success">{{ counts.get('cryptobot', 0) }}</span>
+                </div>
+                <p class="text-muted mb-4">Тарифы для оплаты через CryptoBot</p>
+                <div class="mt-auto d-flex gap-2">
+                    <a class="btn btn-success" href="{{ url_for('admin.tariffs_list', method='cryptobot') }}">Открыть</a>
+                    <a class="btn btn-outline-success" href="{{ url_for('admin.tariff_add', payment_method='cryptobot') }}"><i class="bi bi-plus-circle"></i> Добавить</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-sm-6 col-lg-4">
+        <div class="card h-100 border-warning">
+            <div class="card-body d-flex flex-column">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h5 class="card-title mb-0"><i class="bi bi-wallet2"></i> YooMoney</h5>
+                    <span class="badge bg-warning text-dark">{{ counts.get('yoomoney', 0) }}</span>
+                </div>
+                <p class="text-muted mb-4">Тарифы для оплаты через YooMoney</p>
+                <div class="mt-auto d-flex gap-2">
+                    <a class="btn btn-warning text-dark" href="{{ url_for('admin.tariffs_list', method='yoomoney') }}">Открыть</a>
+                    <a class="btn btn-outline-warning" href="{{ url_for('admin.tariff_add', payment_method='yoomoney') }}"><i class="bi bi-plus-circle"></i> Добавить</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-sm-6 col-lg-4">
+        <div class="card h-100 border-secondary">
+            <div class="card-body d-flex flex-column">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h5 class="card-title mb-0"><i class="bi bi-bank2"></i> Platega (СБП)</h5>
+                    <span class="badge bg-secondary">{{ counts.get('platega', 0) }}</span>
+                </div>
+                <p class="text-muted mb-4">Тарифы для оплаты через Platega (СБП/QR)</p>
+                <div class="mt-auto d-flex gap-2">
+                    <a class="btn btn-secondary" href="{{ url_for('admin.tariffs_list', method='platega') }}">Открыть</a>
+                    <a class="btn btn-outline-secondary" href="{{ url_for('admin.tariff_add', payment_method='platega') }}"><i class="bi bi-plus-circle"></i> Добавить</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Промокоды как часть раздела Тарифы -->
+    <div class="col-sm-6 col-lg-4">
+        <div class="card h-100 border-danger">
+            <div class="card-body d-flex flex-column">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h5 class="card-title mb-0"><i class="bi bi-gift"></i> Промокоды</h5>
+                    <span class="badge bg-danger"><i class="bi bi-percent"></i></span>
+                </div>
+                <p class="text-muted mb-4">Создание и управление промокодами для акций и скидок</p>
+                <div class="mt-auto d-flex gap-2">
+                    <a class="btn btn-outline-danger" href="{{ url_for('admin.promo_list') }}">
+                        <i class="bi bi-ticket-perforated"></i> Открыть
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+{% endblock %}
+

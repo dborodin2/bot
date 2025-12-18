@@ -1,0 +1,295 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} - {{ super() }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="h2">{{ title }}</h1>
+    <a href="{{ url_for('admin.settings_servers') }}" class="btn btn-secondary">
+        <i class="bi bi-arrow-left"></i> Назад к списку
+    </a>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <!-- X-UI PARSER BLOCK -->
+        <div class="mb-4">
+            <label for="xui_raw" class="form-label">Вставьте вывод X-UI панели</label>
+            <textarea class="form-control" id="xui_raw" rows="4" placeholder="[INF] current panel settings as follows:\nPanel is secure with SSL\nusername: ...\n..."></textarea>
+            <button type="button" class="btn btn-outline-primary mt-2" id="parse_xui_btn">
+                <i class="bi bi-magic"></i> Заполнить из X-UI
+            </button>
+        </div>
+        <!-- END X-UI PARSER BLOCK -->
+        <form method="post">
+            <div class="row g-3">
+                {% if not server.id %}
+                <div class="col-12">
+                    <label class="form-label d-block">Тип сервера</label>
+                    <div class="btn-group" role="group" aria-label="Server type">
+                      <input type="radio" class="btn-check" name="server_type" id="type_main" autocomplete="off" value="main" checked>
+                      <label class="btn btn-outline-primary" for="type_main"><i class="bi bi-hdd-stack"></i> Основной / Смешанный</label>
+
+                      <input type="radio" class="btn-check" name="server_type" id="type_location" autocomplete="off" value="location">
+                      <label class="btn btn-outline-primary" for="type_location"><i class="bi bi-geo-alt"></i> Локация</label>
+                    </div>
+                    <div class="form-text mt-1">Основной/Смешанный участвует в автораспределении; Локация — только как дополнительная точка.</div>
+                </div>
+                {% else %}
+                <div class="col-12">
+                    <label class="form-label">Тип сервера</label>
+                    {% if server.is_location %}
+                        <div><span class="badge bg-info">Локация</span></div>
+                    {% else %}
+                        <div><span class="badge bg-primary">Основной / Смешанный</span></div>
+                    {% endif %}
+                </div>
+                {% endif %}
+                <div class="col-md-6">
+                    <label for="name" class="form-label">Название сервера (для админки)</label>
+                    <div class="input-group align-items-stretch">
+                        <input type="text" class="form-control" id="name" name="name" value="{{ server.name or '' }}" required>
+                        <button class="btn btn-outline-secondary dropdown-toggle flag-dropdown d-inline-flex align-items-center" type="button" data-bs-toggle="dropdown" aria-expanded="false" title="Добавить страну">🌍</button>
+                        <ul class="dropdown-menu dropdown-menu-end" style="max-height: 240px; overflow-y: auto;">
+                            <li><button class="dropdown-item flag-item" type="button" data-flag="🇩🇪" data-country="Германия">🇩🇪 Германия</button></li>
+                            <li><button class="dropdown-item flag-item" type="button" data-flag="🇫🇮" data-country="Финляндия">🇫🇮 Финляндия</button></li>
+                            <li><button class="dropdown-item flag-item" type="button" data-flag="🇷🇺" data-country="Россия">🇷🇺 Россия</button></li>
+                            <li><button class="dropdown-item flag-item" type="button" data-flag="🇺🇸" data-country="США">🇺🇸 США</button></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><button class="dropdown-item flag-item" type="button" data-flag="🇪🇺" data-country="ЕС">🇪🇺 ЕС</button></li>
+                            <li><button class="dropdown-item flag-item" type="button" data-flag="🇳🇱" data-country="Нидерланды">🇳🇱 Нидерланды</button></li>
+                            <li><button class="dropdown-item flag-item" type="button" data-flag="🇩🇰" data-country="Дания">🇩🇰 Дания</button></li>
+                            <li><button class="dropdown-item flag-item" type="button" data-flag="🇫🇷" data-country="Франция">🇫🇷 Франция</button></li>
+                            <li><button class="dropdown-item flag-item" type="button" data-flag="🇪🇸" data-country="Испания">🇪🇸 Испания</button></li>
+                            <li><button class="dropdown-item flag-item" type="button" data-flag="🇮🇹" data-country="Италия">🇮🇹 Италия</button></li>
+                            <li><button class="dropdown-item flag-item" type="button" data-flag="🇵🇱" data-country="Польша">🇵🇱 Польша</button></li>
+                            <li><button class="dropdown-item flag-item" type="button" data-flag="🇬🇧" data-country="Британия">🇬🇧 Британия</button></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><button class="dropdown-item flag-item" type="button" data-flag="🇹🇷" data-country="Турция">🇹🇷 Турция</button></li>
+                            <li><button class="dropdown-item flag-item" type="button" data-flag="🇦🇿" data-country="Азербайджан">🇦🇿 Азербайджан</button></li>
+                            <li><button class="dropdown-item flag-item" type="button" data-flag="🇰🇿" data-country="Казахстан">🇰🇿 Казахстан</button></li>
+                            <li><button class="dropdown-item flag-item" type="button" data-flag="🇺🇦" data-country="Украина">🇺🇦 Украина</button></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><button class="dropdown-item flag-item" type="button" data-flag="🇯🇵" data-country="Япония">🇯🇵 Япония</button></li>
+                            <li><button class="dropdown-item flag-item" type="button" data-flag="🇸🇬" data-country="Сингапур">🇸🇬 Сингапур</button></li>
+                            <li><button class="dropdown-item flag-item" type="button" data-flag="🇦🇪" data-country="ОАЭ">🇦🇪 ОАЭ</button></li>
+                            <li><button class="dropdown-item flag-item" type="button" data-flag="🇭🇰" data-country="Гонконг">🇭🇰 Гонконг</button></li>
+                            <li><button class="dropdown-item flag-item" type="button" data-flag="🇨🇳" data-country="Китай">🇨🇳 Китай</button></li>
+                        </ul>
+                    </div>
+                    
+                </div>
+                <div class="col-md-6">
+                    <label for="inbound_id" class="form-label">Inbound ID</label>
+                    <input type="number" class="form-control" id="inbound_id" name="inbound_id" value="{{ server.inbound_id or '' }}" required>
+                </div>
+                <div class="col-md-6">
+                    <label for="client_flow" class="form-label">Client Flow (опционально)</label>
+                    <select class="form-select" id="client_flow" name="client_flow">
+                        <option value="" {% if not server.client_flow or server.client_flow == '' %}selected{% endif %}>Оставить пустым</option>
+                        <option value="xtls-rprx-vision" {% if server.client_flow == 'xtls-rprx-vision' %}selected{% endif %}>xtls-rprx-vision</option>
+                        <option value="xtls-rprx-vision-udp443" {% if server.client_flow == 'xtls-rprx-vision-udp443' %}selected{% endif %}>xtls-rprx-vision-udp443</option>
+                    </select>
+                    <div class="form-text">Если выбрано "Оставить пустым" - flow не добавляется к клиентам.</div>
+                </div>
+                
+                <hr class="my-4">
+                <h5 class="text-info">Данные для подключения к X-UI панели</h5>
+                
+                <div class="col-md-6">
+                    <label for="url" class="form-label">URL (без http/https и порта)</label>
+                    <input type="text" class="form-control" id="url" name="url" value="{{ server.url or '' }}" placeholder="example.com" required>
+                </div>
+                <div class="col-md-6">
+                    <label for="port" class="form-label">Порт панели</label>
+                    <input type="number" class="form-control" id="port" name="port" value="{{ server.port or '' }}" placeholder="54321" required>
+                </div>
+                <div class="col-12">
+                    <label for="secret_path" class="form-label">Секретный путь (если есть)</label>
+                    <input type="text" class="form-control" id="secret_path" name="secret_path" value="{{ server.secret_path or '' }}" placeholder="оставьте пустым, если нет">
+                </div>
+                <div class="col-md-6">
+                    <label for="username" class="form-label">Логин</label>
+                    <input type="text" class="form-control" id="username" name="username" value="{{ server.username or '' }}" required>
+                </div>
+                <div class="col-md-6">
+                    <label for="password" class="form-label">Пароль</label>
+                    <input type="text" class="form-control" id="password" name="password" value="{{ server.password or '' }}" required>
+                </div>
+                
+                <hr class="my-4">
+                <h5 class="text-success">Данные для ссылки-подписки клиента</h5>
+
+                <div class="col-md-6">
+                    <label for="public_host" class="form-label">Публичный хост (домен/IP для клиента)</label>
+                    <input type="text" class="form-control" id="public_host" name="public_host" value="{{ server.public_host or '' }}" placeholder="example.com" required>
+                </div>
+                <div class="col-md-6">
+                    <label for="public_port" class="form-label">Публичный порт (порт клиента)</label>
+                    <input type="number" class="form-control" id="public_port" name="public_port" value="{{ server.public_port or '' }}" placeholder="2096" required>
+                </div>
+                <div class="col-12">
+                    <label for="sub_path_prefix" class="form-label">Префикс пути для подписки</label>
+                    <input type="text" class="form-control" id="sub_path_prefix" name="sub_path_prefix" value="{{ server.sub_path_prefix or 'sub' }}" required>
+                </div>
+                <div class="col-12">
+                    <label for="multi_sni" class="form-label">Мульти SNI (домены через запятую или построчно)</label>
+                    <textarea class="form-control" id="multi_sni" name="multi_sni" rows="3" placeholder="google.com, yahoo.com, cloudflare.com&#10;или каждый домен с новой строки">{{ server.multi_sni or '' }}</textarea>
+                    <div class="form-text">Если указаны домены, из одного ключа будет создано несколько серверов в подписке с разными SNI. Например: google.com, yahoo.com</div>
+                </div>
+                <div class="col-12">
+                    <div class="form-check form-switch">
+                        <input class="form-check-input" type="checkbox" id="hidden_by_default" name="hidden_by_default" value="1" {% if server.hidden_by_default %}checked{% endif %}>
+                        <label class="form-check-label" for="hidden_by_default">Скрыт по умолчанию (не показывать в подписке, пока не включён у пользователя)</label>
+                    </div>
+                </div>
+                <div class="col-12">
+                    <div class="form-check form-switch">
+                        <input class="form-check-input" type="checkbox" id="enable_on_any_payment" name="enable_on_any_payment" value="1" {% if server.enable_on_any_payment %}checked{% endif %}>
+                        <label class="form-check-label" for="enable_on_any_payment">Доступен при любой успешной оплате клиента</label>
+                    </div>
+                </div>
+                {% if not server.is_location %}
+                <div class="col-md-4" id="block_exclude_from_auto">
+                    <label for="exclude_from_auto" class="form-label">Исключить из автораспределения</label>
+                    <select class="form-select" id="exclude_from_auto" name="exclude_from_auto">
+                        <option value="0" {% if server.exclude_from_auto is not defined or not server.exclude_from_auto %}selected{% endif %}>Нет</option>
+                        <option value="1" {% if server.exclude_from_auto %}selected{% endif %}>Да</option>
+                    </select>
+                </div>
+                {% endif %}
+                {% if not server.is_location %}
+                <div class="col-md-4" id="block_max_clients">
+                    <label for="max_clients" class="form-label">Лимит клиентов (0 = без лимита)</label>
+                    <input type="number" class="form-control" id="max_clients" name="max_clients" value="{{ server.max_clients or 0 }}" min="0">
+                </div>
+                <div class="col-md-4" id="block_priority">
+                    <label for="priority" class="form-label">Приоритет (меньше = выше)</label>
+                    <input type="number" class="form-control" id="priority" name="priority" value="{{ server.priority or 0 }}" min="0">
+                </div>
+                {% endif %}
+                <!-- is_location управляется типом сервера -->
+                <input type="hidden" id="is_location" name="is_location" value="{% if server.is_location %}1{% else %}0{% endif %}">
+                {% if not server.is_location %}
+                <div class="col-md-4" id="block_available_for_change">
+                    <label for="available_for_change" class="form-label">Доступен для смены</label>
+                    <select class="form-select" id="available_for_change" name="available_for_change">
+                        <option value="1" {% if server.available_for_change is not defined or server.available_for_change %}selected{% endif %}>Да</option>
+                        <option value="0" {% if server.available_for_change is defined and not server.available_for_change %}selected{% endif %}>Нет</option>
+                    </select>
+                    <small class="form-text text-muted">Если включено, пользователи смогут переключиться на этот сервер</small>
+                </div>
+                {% endif %}
+
+            </div>
+            <div class="mt-4">
+                <button type="submit" class="btn btn-primary"><i class="bi bi-save-fill"></i> Сохранить</button>
+                <a href="{{ url_for('admin.settings_servers') }}" class="btn btn-outline-secondary">Отмена</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+// X-UI parser logic
+function parseXuiSettings(text) {
+    const result = {};
+    // username
+    let m = text.match(/username:\s*(\S+)/i);
+    if (m) result.username = m[1];
+    // password
+    m = text.match(/password:\s*(\S+)/i);
+    if (m) result.password = m[1];
+    // port
+    m = text.match(/port:\s*(\d+)/i);
+    if (m) result.port = m[1];
+    // webBasePath
+    m = text.match(/webBasePath:\s*(\S+)/i);
+    if (m) result.secret_path = m[1].replace(/^\//, '').replace(/\/$/, '');
+    // Access URL
+    m = text.match(/Access URL:\s*(https?:\/\/)?([^:\/\s]+)(:(\d+))?(\/\S*)?/i);
+    if (m) {
+        result.url = m[2] || '';
+        if (!result.port && m[4]) result.port = m[4];
+        if (!result.secret_path && m[5]) result.secret_path = m[5].replace(/^\//, '').replace(/\/$/, '');
+    }
+    return result;
+}
+
+document.getElementById('parse_xui_btn').addEventListener('click', function() {
+    const raw = document.getElementById('xui_raw').value;
+    const data = parseXuiSettings(raw);
+    if (data.username) document.getElementById('username').value = data.username;
+    if (data.password) document.getElementById('password').value = data.password;
+    if (data.port) document.getElementById('port').value = data.port;
+    if (data.secret_path) document.getElementById('secret_path').value = data.secret_path;
+    if (data.url) document.getElementById('url').value = data.url;
+});
+</script>
+
+<script>
+// Переключение типа сервера: основной/локация
+document.addEventListener('DOMContentLoaded', function() {
+    const typeMain = document.getElementById('type_main');
+    const typeLocation = document.getElementById('type_location');
+    const isLocation = document.getElementById('is_location');
+    const blockExclude = document.getElementById('block_exclude_from_auto');
+    const blockAvailable = document.getElementById('block_available_for_change');
+    const blockMaxClients = document.getElementById('block_max_clients');
+    const blockPriority = document.getElementById('block_priority');
+
+    function applyType() {
+        // Если переключателей нет (режим редактирования), не трогаем hidden is_location
+        if (!typeMain && !typeLocation) return;
+        const isLoc = !!(typeLocation && typeLocation.checked);
+        if (isLocation) isLocation.value = isLoc ? '1' : '0';
+        // Для локации скрываем авто/смену и фиксируем значения: exclude_from_auto=1, available_for_change=0
+        if (blockExclude) blockExclude.style.display = isLoc ? 'none' : '';
+        if (blockAvailable) blockAvailable.style.display = isLoc ? 'none' : '';
+        if (blockMaxClients) blockMaxClients.style.display = isLoc ? 'none' : '';
+        if (blockPriority) blockPriority.style.display = isLoc ? 'none' : '';
+        const exclude = document.getElementById('exclude_from_auto');
+        const available = document.getElementById('available_for_change');
+        if (exclude) exclude.value = isLoc ? '1' : (exclude.value || '0');
+        if (available) available.value = isLoc ? '0' : (available.value || '1');
+    }
+
+    if (typeMain) typeMain.addEventListener('change', applyType);
+    if (typeLocation) typeLocation.addEventListener('change', applyType);
+    applyType();
+});
+</script>
+
+<script>
+// Вставка флага в начало имени
+document.addEventListener('DOMContentLoaded', function() {
+    const nameInput = document.getElementById('name');
+    document.querySelectorAll('.flag-item').forEach(function(btn){
+        btn.addEventListener('click', function(){
+            const flag = this.getAttribute('data-flag') || '';
+            const country = this.getAttribute('data-country') || '';
+            if (!nameInput) return;
+            // Полная замена названия на "ФЛАГ Страна" (или только флаг, если страна не указана)
+            if (country) {
+                nameInput.value = `${flag} ${country}`.trim();
+            } else {
+                nameInput.value = `${flag}`.trim();
+            }
+        });
+    });
+});
+</script>
+
+<style>
+/* Выравнивание кнопки со списком флагов по высоте поля ввода */
+.flag-dropdown {
+    /* Подгоняем под высоту .form-control (Bootstrap 5) и делаем компактнее по ширине */
+    --bs-btn-padding-y: .375rem;
+    --bs-btn-padding-x: .5rem;
+    --bs-btn-font-size: .95rem;
+    line-height: 1.5;
+    border-top-left-radius: 0;
+    border-bottom-left-radius: 0;
+}
+</style>
+
+{% endblock %} 

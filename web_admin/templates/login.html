@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+
+{% block title %}Вход - {{ super() }}{% endblock %}
+
+{% set hide_sidebar = true %}
+{% block content %}
+<div class="w-100 d-flex flex-column align-items-center justify-content-center" style="min-height: 90vh; padding: 0 1rem;">
+  <div class="" style="max-width: 420px; width: 100%; margin: 0 auto;">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, message in messages %}
+          <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+            {{ message|safe }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+          </div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+    <div class="card card-elev rounded-4">
+      <div class="card-body">
+        <h3 class="card-title text-center mb-4">Вход в панель</h3>
+        <form method="post">
+          <div class="mb-3">
+            <label for="password" class="form-label">Пароль</label>
+            <div class="input-group">
+              <input type="password" name="password" id="password" class="form-control" required>
+              <button class="btn btn-outline-secondary" type="button" id="togglePass" aria-label="Показать пароль"><i class="bi bi-eye"></i></button>
+            </div>
+          </div>
+          <div class="d-grid">
+            <button type="submit" class="btn btn-primary">Войти</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+document.addEventListener('DOMContentLoaded', function(){
+  var btn = document.getElementById('togglePass');
+  var input = document.getElementById('password');
+  if (btn && input) {
+    btn.addEventListener('click', function(){
+      var isText = input.getAttribute('type') === 'text';
+      input.setAttribute('type', isText ? 'password' : 'text');
+      var icon = btn.querySelector('i');
+      if (icon) icon.className = isText ? 'bi bi-eye' : 'bi bi-eye-slash';
+      btn.setAttribute('aria-label', isText ? 'Показать пароль' : 'Скрыть пароль');
+    });
+  }
+});
+</script>
+{% endblock %} 

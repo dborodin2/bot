@@ -1,0 +1,161 @@
+{% extends 'base.html' %}
+{% block title %}Редактор БД{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <h2 class="mb-4">🛠️ Редактор БД</h2>
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      {% for category, message in messages %}
+        <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+          {{ message|safe }}
+          <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+      {% endfor %}
+    {% endif %}
+  {% endwith %}
+  <form method="get" class="mb-3">
+    <div class="row g-2 align-items-center">
+      <div class="col-auto">
+        <label for="table" class="form-label">Таблица:</label>
+      </div>
+      <div class="col-auto">
+        <select name="table" id="table" class="form-select" onchange="this.form.submit()">
+          {% for t in tables %}
+            <option value="{{ t }}" {% if t == table %}selected{% endif %}>{{ t }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-auto">
+        <input type="hidden" name="page" value="{{ page }}">
+        <button type="submit" class="btn btn-outline-secondary">Обновить</button>
+      </div>
+    </div>
+  </form>
+  {% if table %}
+    <div class="mb-2 d-flex justify-content-between align-items-center">
+      <div>
+        <b>Всего записей:</b> {{ total_rows }}
+      </div>
+      <nav>
+        <ul class="pagination pagination-sm mb-0">
+          <li class="page-item {% if page == 1 %}disabled{% endif %}">
+            <a class="page-link" href="?table={{ table }}&page={{ page-1 }}">‹</a>
+          </li>
+          {% for p in range(1, total_pages+1) %}
+            {% if p == 1 or p == total_pages or (p >= page-2 and p <= page+2) %}
+              <li class="page-item {% if p == page %}active{% endif %}"><a class="page-link" href="?table={{ table }}&page={{ p }}">{{ p }}</a></li>
+            {% elif p == page-3 or p == page+3 %}
+              <li class="page-item disabled"><span class="page-link">…</span></li>
+            {% endif %}
+          {% endfor %}
+          <li class="page-item {% if page == total_pages %}disabled{% endif %}">
+            <a class="page-link" href="?table={{ table }}&page={{ page+1 }}">›</a>
+          </li>
+        </ul>
+      </nav>
+    </div>
+    <div class="table-responsive mb-4">
+      <table class="table table-bordered table-sm align-middle">
+        <thead class="table-light">
+          <tr>
+            {% for col in columns %}
+              <th>{{ col }}</th>
+            {% endfor %}
+            <th>Действия</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in rows %}
+          <tr>
+            {% for col in columns %}
+              <td style="max-width:220px;overflow-x:auto;white-space:pre-line;word-break:break-all;">{{ row[col] }}</td>
+            {% endfor %}
+            <td style="white-space:nowrap;">
+              <button type="button" class="btn btn-sm btn-success me-1" data-bs-toggle="modal" data-bs-target="#editModal" onclick='openEditModal({{ row|tojson|safe }})'>Редактировать</button>
+              <form method="post" style="display:inline;" onsubmit="return confirm('Точно удалить запись?')">
+                {% for pk in pk_columns %}
+                  <input type="hidden" name="pk_{{ pk }}" value="{{ row[pk] }}">
+                {% endfor %}
+                <input type="hidden" name="action" value="delete">
+                <button type="submit" class="btn btn-sm btn-danger">Удалить</button>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+          <!-- Форма добавления -->
+          <tr>
+            <form method="post" onsubmit="return confirm('Добавить новую запись?')">
+              {% for col in columns %}
+                <td><input type="text" name="{{ col }}" class="form-control form-control-sm" {% if col in pk_columns %}readonly style="background:#f8f9fa;"{% endif %}></td>
+              {% endfor %}
+              <td><button type="submit" name="action" value="add" class="btn btn-sm btn-primary">Добавить</button></td>
+            </form>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="alert alert-secondary">Показаны записи с {{ (page-1)*50+1 }} по {{ (page-1)*50+rows|length }} из {{ total_rows }}. Для сложных изменений используйте SQLite вручную.</div>
+
+    <!-- Модальное окно для редактирования -->
+    <div class="modal fade" id="editModal" tabindex="-1" aria-labelledby="editModalLabel" aria-hidden="true">
+      <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content">
+          <form method="post" id="editForm" onsubmit="return confirm('Сохранить изменения?')">
+            <div class="modal-header">
+              <h5 class="modal-title" id="editModalLabel">Редактировать запись</h5>
+              <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+              <div class="row g-2">
+                {% for col in columns %}
+                  <div class="col-12">
+                    <label class="form-label">{{ col }}</label>
+                    {% set coltype = schema[loop.index0][2]|lower %}
+                    {% set is_long = coltype in ['text', 'varchar', 'char'] or coltype.startswith('text') or coltype.startswith('varchar') %}
+                    {% if col in pk_columns %}
+                      <input type="text" class="form-control" name="{{ col }}" id="edit-{{ col }}" readonly style="background:#f8f9fa;">
+                    {% elif is_long %}
+                      <textarea class="form-control" name="{{ col }}" id="edit-{{ col }}" rows="3"></textarea>
+                    {% else %}
+                      <input type="text" class="form-control" name="{{ col }}" id="edit-{{ col }}">
+                    {% endif %}
+                  </div>
+                {% endfor %}
+              </div>
+            </div>
+            <div class="modal-footer">
+              {% for pk in pk_columns %}
+                <input type="hidden" name="pk_{{ pk }}" id="edit-pk-{{ pk }}">
+              {% endfor %}
+              <input type="hidden" name="action" value="edit">
+              <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+              <button type="submit" class="btn btn-success">Сохранить</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+    <script>
+      function openEditModal(row) {
+        {% for col in columns %}
+          (function(){
+            var el = document.getElementById('edit-{{ col }}');
+            if (el) {
+              var v = row['{{ col }}'];
+              el.value = (v !== undefined && v !== null) ? v : '';
+            }
+          })();
+        {% endfor %}
+        {% for pk in pk_columns %}
+          (function(){
+            var pkEl = document.getElementById('edit-pk-{{ pk }}');
+            if (pkEl) pkEl.value = row['{{ pk }}'];
+          })();
+        {% endfor %}
+      }
+    </script>
+  {% else %}
+    <div class="alert alert-warning">В базе данных нет таблиц.</div>
+  {% endif %}
+</div>
+{% endblock %} 

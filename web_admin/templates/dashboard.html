@@ -1,0 +1,226 @@
+{% extends "base.html" %}
+{% block title %}Панель управления - {{ super() }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="h2">Панель управления</h1>
+</div>
+
+<style>
+  /* Мобильная адаптация таблицы */
+  @media (max-width: 767.98px) {
+    .responsive-table thead {
+      display: none;
+    }
+    .responsive-table tbody, .responsive-table tr, .responsive-table td {
+      display: block;
+      width: 100%;
+    }
+    .responsive-table tr {
+      margin-bottom: 1rem;
+      border: 1px solid var(--bs-border-color);
+      border-radius: 0.5rem;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.03);
+      background: var(--bs-body-bg);
+      padding: 0.5rem 0.75rem;
+    }
+    .responsive-table td {
+      text-align: right;
+      position: relative;
+      padding-left: 50%;
+      border: none;
+      border-bottom: 1px solid var(--bs-border-color);
+    }
+    .responsive-table td:before {
+      content: attr(data-label);
+      position: absolute;
+      left: 0.75rem;
+      top: 0.75rem;
+      font-weight: bold;
+      text-align: left;
+      color: var(--bs-secondary-color);
+    }
+    .responsive-table tr:last-child td {
+      border-bottom: none;
+    }
+  }
+</style>
+
+<div class="table-responsive table-elev">
+  <table class="table responsive-table align-middle mb-4">
+    <thead class="table-light">
+      <tr>
+        <th>Показатель</th>
+        <th>Значение</th>
+        <th>Описание</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td data-label="Показатель"><i class="bi bi-people-fill"></i> Пользователи</td>
+        <td data-label="Значение">{{ stats.total_users }}</td>
+        <td data-label="Описание">📈 Всего зарегистрировано</td>
+      </tr>
+      <tr>
+        <td data-label="Показатель"><i class="bi bi-calendar-day"></i> Зарегистрировано сегодня</td>
+        <td data-label="Значение">{{ stats.users_today }}</td>
+        <td data-label="Описание">🕒 За текущие сутки</td>
+      </tr>
+      <tr>
+        <td data-label="Показатель"><i class="bi bi-calendar-week"></i> Зарегистрировано за неделю</td>
+        <td data-label="Значение">{{ stats.users_week }}</td>
+        <td data-label="Описание">🗓️ Последние 7 дней</td>
+      </tr>
+      <tr>
+        <td data-label="Показатель"><i class="bi bi-person-x-fill text-danger"></i> Заблокированные</td>
+        <td data-label="Значение">
+          {% if stats.blocked_users > 0 %}
+            <a href="{{ url_for('admin.blocked_users_list') }}" class="text-danger text-decoration-none">
+              {{ stats.blocked_users }}
+            </a>
+          {% else %}
+            {{ stats.blocked_users }}
+          {% endif %}
+        </td>
+        <td data-label="Описание">❌ Заблокированных пользователей</td>
+      </tr>
+      <tr>
+        <td data-label="Показатель"><i class="bi bi-patch-check-fill"></i> Подписки</td>
+        <td data-label="Значение">{{ stats.active_subs }}</td>
+        <td data-label="Описание">✅ Активных подписок в данный момент</td>
+      </tr>
+      <tr>
+        <td data-label="Показатель"><i class="bi bi-gift-fill"></i> Пробные периоды</td>
+        <td data-label="Значение">{{ stats.trial_users }}</td>
+        <td data-label="Описание">🎁 Получили пробный период</td>
+      </tr>
+      <tr>
+        <td data-label="Показатель"><i class="bi bi-wallet2"></i> Платежи</td>
+        <td data-label="Значение">
+          {% if stats.payments_by_currency and stats.payments_by_currency|length > 0 %}
+            <div>
+              {% for item in stats.payments_by_currency %}
+                {% if item.currency in ['RUB', 'XTR'] %}
+                  <div>{{ "%.0f"|format(item.total) }} {{ item.currency }} <small>({{ item.count }})</small></div>
+                {% else %}
+                  <div>{{ "%.3f"|format(item.total) }} {{ item.currency }} <small>({{ item.count }})</small></div>
+                {% endif %}
+              {% endfor %}
+            </div>
+            <div class="text-muted small mt-1">Всего успешных: {{ stats.successful_payments }}</div>
+            <div class="text-muted small">За сегодня: {{ stats.payments_today_count }} шт., {{ stats.payments_today_sum }} сумм.</div>
+          {% else %}
+            {{ "%.2f"|format(stats.total_amount) }} RUB<br><small>({{ stats.successful_payments }} успешных)</small>
+            <br><small>За сегодня: {{ stats.payments_today_count }} / {{ stats.payments_today_sum }}</small>
+          {% endif %}
+        </td>
+        <td data-label="Описание">💸 Сумма и количество успешных платежей по валютам</td>
+      </tr>
+      {# Промокоды скрыты по просьбе пользователя #}
+    </tbody>
+  </table>
+</div>
+
+<div class="table-responsive table-elev mt-4">
+  <div class="d-flex align-items-center justify-content-between mb-2">
+    <span class="fw-semibold"><i class="bi bi-speedometer2"></i> Статистика сервера</span>
+    <button id="refresh-system-btn" type="button" class="btn btn-sm btn-outline-primary">
+      <i class="bi bi-arrow-clockwise"></i> Обновить
+    </button>
+  </div>
+  <table class="table responsive-table align-middle mb-4">
+    <thead class="table-light">
+      <tr>
+        <th>Показатель</th>
+        <th>Значение</th>
+        <th>Описание</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td data-label="Показатель"><i class="bi bi-cpu"></i> CPU</td>
+        <td data-label="Значение">
+          <span id="sys-cpu">{% if system.cpu_percent is not none %}{{ system.cpu_percent }}%{% else %}—{% endif %}</span>
+          <br><small>load1: <span id="sys-load1">{{ system.load1 if system.load1 is not none else '—' }}</span>, cores: <span id="sys-cores">{{ system.cores }}</span></small>
+        </td>
+        <td data-label="Описание">Нагрузка CPU (оценка по loadavg/ядро)</td>
+      </tr>
+      <tr>
+        <td data-label="Показатель"><i class="bi bi-memory"></i> ОЗУ</td>
+        <td data-label="Значение">
+          <span id="sys-mem">
+            {% if system.mem_percent is not none %}
+              {{ system.mem_percent }}% ({{ system.mem_used_gb }} / {{ system.mem_total_gb }} GB)
+            {% else %}—{% endif %}
+          </span>
+        </td>
+        <td data-label="Описание">Использование оперативной памяти</td>
+      </tr>
+      <tr>
+        <td data-label="Показатель"><i class="bi bi-hdd"></i> Диск</td>
+        <td data-label="Значение">
+          <span id="sys-disk">
+            {% if system.disk_percent is not none %}
+              {{ system.disk_percent }}% ({{ system.disk_used_gb }} / {{ system.disk_total_gb }} GB)
+            {% else %}—{% endif %}
+          </span>
+        </td>
+        <td data-label="Описание">Занято на корневом разделе</td>
+      </tr>
+    </tbody>
+  </table>
+  
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  const btn = document.getElementById('refresh-system-btn');
+  if (!btn) return;
+  btn.addEventListener('click', async function() {
+    const iconHtml = '<i class="bi bi-arrow-clockwise"></i> Обновить';
+    const spinHtml = '<span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span> Обновление...';
+    btn.disabled = true;
+    btn.innerHTML = spinHtml;
+    try {
+      const resp = await fetch("{{ url_for('admin.api_system_stats') }}", { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+      if (!resp.ok) throw new Error('HTTP ' + resp.status);
+      const d = await resp.json();
+      if (d && !d.error) {
+        const byId = (id) => document.getElementById(id);
+        if (byId('sys-cpu')) byId('sys-cpu').textContent = (d.cpu_percent !== null && d.cpu_percent !== undefined) ? (d.cpu_percent.toFixed ? d.cpu_percent.toFixed(1) : d.cpu_percent) + '%' : '—';
+        if (byId('sys-load1')) byId('sys-load1').textContent = (d.load1 !== null && d.load1 !== undefined) ? d.load1 : '—';
+        if (byId('sys-cores')) byId('sys-cores').textContent = (d.cores !== null && d.cores !== undefined) ? d.cores : '—';
+        if (byId('sys-mem')) {
+          const mem = (d.mem_percent !== null && d.mem_percent !== undefined)
+            ? `${d.mem_percent}% (${d.mem_used_gb} / ${d.mem_total_gb} GB)`
+            : '—';
+          byId('sys-mem').textContent = mem;
+        }
+        if (byId('sys-disk')) {
+          const disk = (d.disk_percent !== null && d.disk_percent !== undefined)
+            ? `${d.disk_percent}% (${d.disk_used_gb} / ${d.disk_total_gb} GB)`
+            : '—';
+          byId('sys-disk').textContent = disk;
+        }
+      }
+    } catch (e) {
+      console.error('Refresh failed', e);
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = iconHtml;
+    }
+  });
+});
+</script>
+
+<div class="alert alert-info mt-4" role="alert">
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+    <div>
+      <h4 class="alert-heading mb-1">Добро пожаловать!</h4>
+      <p class="mb-2">Здесь вы можете управлять всеми аспектами вашего VPN бота. Используйте меню слева для навигации.</p>
+      <p class="mb-0"><strong>Важно:</strong> После изменения настроек откройте админ‑панель бота в Telegram (/admin) и нажмите «Перезагрузить настройки».</p>
+    </div>
+    <!-- Кнопка применения настроек в боте удалена по запросу -->
+  </div>
+</div>
+{% endblock %} 

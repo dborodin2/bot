@@ -1,0 +1,812 @@
+{% extends "base.html" %}
+{% block title %}Управление серверами - {{ super() }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="h2">Управление серверами</h1>
+    <div class="d-flex gap-2">
+        <button type="button" class="btn btn-info" data-bs-toggle="modal" data-bs-target="#checkNewLocationsModal">
+            <i class="bi bi-geo-alt me-1"></i>Добавить клиентов в локацию
+        </button>
+        <a href="{{ url_for('admin.add_server') }}" class="btn btn-success">
+            <i class="bi bi-plus-circle-fill"></i> Добавить сервер
+        </a>
+    </div>
+</div>
+
+<style>
+/* Удерживаем высоту карточек и не даём кнопкам выпадать при изменении ширины */
+.server-card { display: flex; flex-direction: column; height: 100%; }
+.server-card .card-body { display: flex; flex-direction: column; gap: .5rem; }
+.server-card .server-stats-block { margin-top: auto; }
+.server-card .card-footer { margin-top: auto; }
+.server-card .card-footer > .d-flex { flex-wrap: wrap; row-gap: .25rem; }
+.server-card .card-title { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.server-card .server-status-badge .badge { white-space: nowrap; }
+/* В шапке карточки: левая часть (название+ID) может сжиматься, чтобы бейдж статуса не падал на следующую строку */
+.server-card .card-body .d-flex.align-items-start > div { min-width: 0; }
+.server-card .server-status-badge { flex-shrink: 0; }
+.server-card .server-status-badge .badge { display: inline-flex; align-items: center; }
+@media (max-width: 576px) {
+  .server-card .card-title { max-width: 180px; }
+}
+</style>
+
+{% if needs_location_warning %}
+<div class="alert alert-warning d-flex align-items-start gap-2">
+  <i class="bi bi-exclamation-triangle-fill fs-5 mt-1"></i>
+  <div>
+    <div class="fw-semibold">Для режима по умолчанию <b>multi</b> не хватает конфигурации</div>
+    Требуются:
+    <ul class="mb-1 mt-2">
+      <li>хотя бы одна <b>чистая локация</b>:
+        <div class="small text-muted mt-1">Локация: ✅, Авто: ❌, Смена: ❌</div>
+      </li>
+      <li>хотя бы один <b>кандидат на основной</b> сервер:
+        <div class="small text-muted mt-1">Локация: ❌, Авто: ✅, Смена: ✅</div>
+      </li>
+    </ul>
+    Откройте «Редактировать» на карточках серверов и настройте флаги соответственно.
+  </div>
+
+</div>
+{% endif %}
+
+<!-- Confirm restart bot modal -->
+<div class="modal fade" id="confirmRestartBotModal" tabindex="-1" aria-labelledby="confirmRestartBotModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="confirmRestartBotModalLabel"><i class="bi bi-exclamation-triangle me-2"></i>Перезапуск бота</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button>
+      </div>
+      <div class="modal-body">
+        Вы уверены, что хотите перезапустить сервис <code>vpn-bot.service</code>? Во время перезапуска бот будет временно недоступен.
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+        <form action="{{ url_for('admin.restart_all') }}" method="post" class="m-0">
+          <button type="submit" class="btn btn-danger">
+            <i class="bi bi-arrow-repeat me-1"></i> Перезапустить сейчас
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+  </div>
+
+<div class="alert alert-warning d-flex flex-column flex-md-row align-items-start align-items-md-center justify-content-between gap-2">
+  <div>
+    <div class="fw-semibold">Важно:</div>
+    <div>Для инициализации новых серверов или корректной работы ранее нерабочих узлов требуется <u>полная перезагрузка бота</u>.</div>
+  </div>
+  <div class="d-flex gap-2">
+    <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#confirmRestartBotModal">
+      <i class="bi bi-arrow-repeat me-1"></i> Перезапустить vpn-bot.service(Бот)
+    </button>
+  </div>
+</div>
+<!-- Адаптивная компактная сводка по серверам (без таблиц/подчёркиваний) -->
+<div class="mb-3 d-flex flex-wrap align-items-center gap-2">
+  <span class="px-3 py-2 rounded-5 border bg-body-tertiary d-inline-flex align-items-center gap-2">
+    <span>🖥️</span>
+    <span class="text-muted">Всего серверов</span>
+    <span class="fw-semibold text-body" id="agg-total-servers">0</span>
+  </span>
+  <span class="px-3 py-2 rounded-5 border bg-body-tertiary d-inline-flex align-items-center gap-2">
+    <span>✅</span>
+    <span class="text-muted">Активны</span>
+    <span class="fw-semibold text-body" id="agg-active-servers">0</span>
+  </span>
+  <span class="px-3 py-2 rounded-5 border bg-body-tertiary d-inline-flex align-items-center gap-2">
+    <span>📶</span>
+    <span class="text-muted">Онлайн пользователей</span>
+    <span class="fw-semibold text-body" id="agg-total-online">0</span>
+  </span>
+  
+  <!-- заполнитель для переноса/центрирования на широких экранах при необходимости -->
+  <span class="flex-grow-1 d-none d-md-inline"></span>
+</div>
+
+<h5 class="mb-3 d-flex align-items-center gap-2">
+  Основной/Автораспределение
+  <a href="{{ url_for('admin.instructions') }}#subscription-modes" class="text-decoration-none" title="Подсказка: Режимы подписки: One и Multi" data-bs-toggle="tooltip" data-bs-placement="top">
+    <i class="bi bi-info-circle text-info" style="font-size: 0.9rem;"></i>
+  </a>
+</h5>
+<div class="row row-cols-1 row-cols-md-2 row-cols-lg-4 row-cols-xl-5 g-2" id="serversGridAuto">
+    {% for server in grouped.auto %}
+    <div class="col" id="server-card-{{ server.id }}">
+        <div class="card server-card h-100">
+            <div class="card-body p-2">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                    <div>
+                        <h5 class="card-title mb-1 fs-6">{{ server.name }}
+                          {% if server.type == 'balancer' %}
+                          <span class="badge bg-primary align-middle ms-1">Balancer</span>
+                          {% endif %}
+                        </h5>
+                        <small class="text-muted">ID: {{ server.id }}</small>
+                    </div>
+                    <span class="server-status-badge">
+                      <span class="badge bg-secondary-subtle text-secondary-emphasis rounded-pill">
+                        <span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span> Загружаю…
+                      </span>
+                    </span>
+                </div>
+
+                <!-- Показываем информацию об ошибках и таймаутах -->
+                {% if server.timeout %}
+                <div class="alert alert-warning alert-sm mb-3">
+                    <i class="bi bi-clock me-1"></i>
+                    <small>Превышен таймаут подключения (10с)</small>
+                </div>
+                {% endif %}
+                
+                {% if server.error %}
+                <div class="alert alert-danger alert-sm mb-3">
+                    <i class="bi bi-exclamation-triangle me-1"></i>
+                    <small>Ошибка: {{ server.error }}</small>
+                </div>
+                {% endif %}
+
+                <div class="mb-2">
+                    <button class="btn btn-sm btn-outline-secondary" type="button" data-bs-toggle="collapse" data-bs-target="#panel-{{ server.id }}" aria-expanded="false" aria-controls="panel-{{ server.id }}">
+                      Показать адрес панели
+                    </button>
+                    <div class="collapse mt-2" id="panel-{{ server.id }}">
+                      <a href="https://{{ server.url }}:{{ server.port }}{% if server.secret_path %}/{{ server.secret_path }}{% endif %}" target="_blank" rel="noopener noreferrer">
+                          <code>{{ server.url }}:{{ server.port }}{% if server.secret_path %}/{{ server.secret_path }}{% endif %}</code>
+                      </a>
+                    </div>
+                </div>
+                <div class="mb-2">
+                  <span class="badge bg-secondary">Авто: {% if server.exclude_from_auto %}❌{% else %}✅{% endif %}</span>
+                  <span class="badge bg-info">Лимит: {{ server.max_clients if server.max_clients is defined else 0 }}</span>
+                  <span class="badge bg-warning text-dark">Приоритет: {{ server.priority if server.priority is defined else 0 }}</span>
+                  <span class="badge bg-success">Локация: {% if server.is_location %}✅{% else %}❌{% endif %}</span>
+                  <span class="badge bg-primary">Смена: {% if server.available_for_change is not defined or server.available_for_change %}✅{% else %}❌{% endif %}</span>
+                </div>
+                {% if server.type == 'balancer' %}
+                <div class="alert alert-info py-1 px-2 small mb-2">
+                  <i class="bi bi-shuffle me-1"></i>Балансировщик: якорь ID {{ server.parent_id }}, участники: {{ server.members|join(', ') }}
+                </div>
+                {% endif %}
+                {% if server.is_location %}
+                <div class="alert alert-secondary py-1 px-2 small mb-2">
+                  <i class="bi bi-geo-alt me-1"></i>Это сервер‑локация. В автораспределении в режиме one не участвует.
+                </div>
+                {% endif %}
+                {% if not server.is_location %}
+                <div class="alert alert-secondary py-1 px-2 small mb-2">
+                  <i class="bi bi-lightning-charge me-1"></i>Используется для автораспределения в режиме one или multi.
+                </div>
+                {% endif %}
+                <div class="server-stats-block">
+                {% if server.stats %}
+                  <div class="mb-2">
+                    <div class="row g-1 small text-muted">
+                      {% if server.stats.cpu_usage is defined %}
+                      <div class="col-6 col-lg-4"><i class="bi bi-cpu me-1"></i>CPU: <span class="fw-semibold text-body">{{ server.stats.cpu_usage }}%</span></div>
+                      {% endif %}
+                      {% if server.stats.memory_usage is defined %}
+                      <div class="col-6 col-lg-4"><i class="bi bi-memory me-1"></i>RAM: <span class="fw-semibold text-body">{{ server.stats.memory_usage }}%</span></div>
+                      {% endif %}
+                      {% if server.stats.disk_usage is defined %}
+                      <div class="col-6 col-lg-4"><i class="bi bi-hdd me-1"></i>Диск: <span class="fw-semibold text-body">{{ server.stats.disk_usage }}%</span></div>
+                      {% endif %}
+                      {% if server.stats.active_users is defined %}
+                      <div class="col-6 col-lg-4"><i class="bi bi-people me-1"></i>Клиентов: <span class="fw-semibold text-body">{{ server.stats.active_users }}</span></div>
+                      {% endif %}
+                      {% if server.stats.netIO is defined %}
+                      <div class="col-6 col-lg-4"><i class="bi bi-arrow-up me-1"></i>Скорость ↑: <span class="fw-semibold text-body">{{ (server.stats.netIO.up / (1024**2)) | round(1) }}MB/s</span></div>
+                      <div class="col-6 col-lg-4"><i class="bi bi-arrow-down me-1"></i>Скорость ↓: <span class="fw-semibold text-body">{{ (server.stats.netIO.down / (1024**2)) | round(1) }}MB/s</span></div>
+                      {% endif %}
+                      {% if server.stats.online_users is defined %}
+                      <div class="col-6 col-lg-4"><i class="bi bi-wifi me-1"></i>Онлайн: <span class="fw-semibold text-body">{{ server.stats.online_users }}</span></div>
+                      {% endif %}
+                    </div>
+                  </div>
+
+                  <div class="mt-2">
+                    <button class="btn btn-sm btn-outline-secondary server-details-btn" type="button" data-bs-toggle="modal" data-bs-target="#serverDetailsModal" data-server-id="{{ server.id }}">
+                      Подробнее
+                    </button>
+                  </div>
+                {% else %}
+                  <div class="text-muted small d-flex align-items-center gap-2">
+                    <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+                    <span>Загружаю данные сервера…</span>
+                  </div>
+                {% endif %}
+                </div>
+            </div>
+            <div class="card-footer bg-transparent border-top-0 p-2 d-flex justify-content-between gap-2">
+                 <div class="d-flex gap-2">
+                   <form action="{{ url_for('admin.move_server_up', server_id=server.id) }}" method="post" class="d-inline">
+                      <button type="submit" class="btn btn-sm btn-outline-secondary" title="Вверх"><i class="bi bi-arrow-up"></i></button>
+                   </form>
+                   <form action="{{ url_for('admin.move_server_down', server_id=server.id) }}" method="post" class="d-inline">
+                      <button type="submit" class="btn btn-sm btn-outline-secondary" title="Вниз"><i class="bi bi-arrow-down"></i></button>
+                   </form>
+                 </div>
+                 <div class="d-flex gap-2">
+                   {% if server.type == 'balancer' %}
+                     <span class="badge bg-secondary align-self-center">Виртуальный</span>
+                     <form action="{{ url_for('admin.delete_server', server_id=server.id) }}" method="post" class="d-inline" onsubmit="return confirm('Удалить балансировщик {{ server.name }}?');">
+                         <button type="submit" class="btn btn-sm btn-outline-danger">
+                             <i class="bi bi-trash-fill"></i>
+                         </button>
+                     </form>
+                   {% else %}
+                     <a href="{{ url_for('admin.edit_server', server_id=server.id) }}" class="btn btn-sm btn-outline-primary">
+                        <i class="bi bi-pencil-fill me-1"></i> Редактировать
+                     </a>
+                     <form action="{{ url_for('admin.delete_server', server_id=server.id) }}" method="post" class="d-inline" onsubmit="return confirm('Вы уверены, что хотите удалить сервер {{ server.name }}?');">
+                         <button type="submit" class="btn btn-sm btn-outline-danger">
+                             <i class="bi bi-trash-fill"></i>
+                         </button>
+                     </form>
+                   {% endif %}
+                 </div>
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <div class="col-12">
+        <div class="card card-body text-center">
+            <p class="mb-0 text-muted">Нет сконфигурированных серверов.</p>
+        </div>
+    </div>
+    {% endfor %}
+{% if grouped.auto|length == 0 %}
+<div class="col-12"><div class="text-muted small">Нет серверов для автораспределения</div></div>
+{% endif %}
+</div>
+
+<div class="mt-4">
+  <h5 class="mb-3">Локации</h5>
+  <div class="row row-cols-1 row-cols-md-2 row-cols-lg-4 row-cols-xl-5 g-2" id="serversGridLocations">
+    {% for server in grouped.locations %}
+      <div class="col" id="server-card-{{ server.id }}">{# повтор карточки #}
+        <div class="card server-card h-100">
+            <div class="card-body p-2">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                    <div>
+                        <h5 class="card-title mb-1 fs-6">{{ server.name }}
+                          {% if server.type == 'balancer' %}
+                          <span class="badge bg-primary align-middle ms-1">Balancer</span>
+                          {% endif %}
+                        </h5>
+                        <small class="text-muted">ID: {{ server.id }}</small>
+                    </div>
+                    <span class="server-status-badge">
+                      <span class="badge bg-secondary-subtle text-secondary-emphasis rounded-pill">
+                        <span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span> Загружаю…
+                      </span>
+                    </span>
+                </div>
+                <div class="mb-2">
+                    <button class="btn btn-sm btn-outline-secondary" type="button" data-bs-toggle="collapse" data-bs-target="#panel-{{ server.id }}" aria-expanded="false" aria-controls="panel-{{ server.id }}">
+                      Показать адрес панели
+                    </button>
+                    <div class="collapse mt-2" id="panel-{{ server.id }}">
+                      <a href="https://{{ server.url }}:{{ server.port }}{% if server.secret_path %}/{{ server.secret_path }}{% endif %}" target="_blank" rel="noopener noreferrer">
+                          <code>{{ server.url }}:{{ server.port }}{% if server.secret_path %}/{{ server.secret_path }}{% endif %}</code>
+                      </a>
+                    </div>
+                </div>
+                <div class="mb-2">
+                  <span class="badge bg-secondary">Авто: {% if server.exclude_from_auto %}❌{% else %}✅{% endif %}</span>
+                  <span class="badge bg-info">Лимит: {{ server.max_clients if server.max_clients is defined else 0 }}</span>
+                  <span class="badge bg-warning text-dark">Приоритет: {{ server.priority if server.priority is defined else 0 }}</span>
+                  <span class="badge bg-success">Локация: {% if server.is_location %}✅{% else %}❌{% endif %}</span>
+                  <span class="badge bg-primary">Смена: {% if server.available_for_change is not defined or server.available_for_change %}✅{% else %}❌{% endif %}</span>
+                </div>
+                {% if server.type == 'balancer' %}
+                <div class="alert alert-info py-1 px-2 small mb-2">
+                  <i class="bi bi-shuffle me-1"></i>Балансировщик: якорь ID {{ server.parent_id }}, участники: {{ server.members|join(', ') }}
+                </div>
+                {% endif %}
+                {% if server.is_location and server.exclude_from_auto and (server.available_for_change is defined and not server.available_for_change) %}
+                <div class="alert alert-secondary py-1 px-2 small mb-2">
+                  <i class="bi bi-geo-alt me-1"></i>Этот сервер используется только как локация.
+                </div>
+                {% endif %}
+                <div class="server-stats-block">
+                  <div class="text-muted small d-flex align-items-center gap-2">
+                    <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+                    <span>Загружаю данные сервера…</span>
+                  </div>
+                </div>
+            </div>
+            <div class="card-footer bg-transparent border-top-0 p-2 d-flex justify-content-between gap-2">
+                 <div class="d-flex gap-2">
+                   <form action="{{ url_for('admin.move_server_up', server_id=server.id) }}" method="post" class="d-inline">
+                      <button type="submit" class="btn btn-sm btn-outline-secondary" title="Вверх"><i class="bi bi-arrow-up"></i></button>
+                   </form>
+                   <form action="{{ url_for('admin.move_server_down', server_id=server.id) }}" method="post" class="d-inline">
+                      <button type="submit" class="btn btn-sm btn-outline-secondary" title="Вниз"><i class="bi bi-arrow-down"></i></button>
+                   </form>
+                 </div>
+                 <div class="d-flex gap-2">
+                   {% if server.type == 'balancer' %}
+                     <span class="badge bg-secondary align-self-center">Виртуальный</span>
+                     <form action="{{ url_for('admin.delete_server', server_id=server.id) }}" method="post" class="d-inline" onsubmit="return confirm('Удалить балансировщик {{ server.name }}?');">
+                         <button type="submit" class="btn btn-sm btn-outline-danger">
+                             <i class="bi bi-trash-fill"></i>
+                         </button>
+                     </form>
+                   {% else %}
+                     <a href="{{ url_for('admin.edit_server', server_id=server.id) }}" class="btn btn-sm btn-outline-primary">
+                        <i class="bi bi-pencil-fill me-1"></i> Редактировать
+                     </a>
+                     <form action="{{ url_for('admin.delete_server', server_id=server.id) }}" method="post" class="d-inline" onsubmit="return confirm('Вы уверены, что хотите удалить сервер {{ server.name }}?');">
+                         <button type="submit" class="btn btn-sm btn-outline-danger">
+                             <i class="bi bi-trash-fill"></i>
+                         </button>
+                     </form>
+                   {% endif %}
+                 </div>
+            </div>
+        </div>
+      </div>
+    {% else %}
+      <div class="col-12"><div class="text-muted small">Нет серверов-локаций</div></div>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="mt-4">
+  <h5 class="mb-3">Смешанное</h5>
+  <div class="row row-cols-1 row-cols-md-2 row-cols-lg-4 row-cols-xl-5 g-2" id="serversGridMixed">
+    {% for server in servers if server not in grouped.auto and server not in grouped.locations %}
+      <div class="col" id="server-card-{{ server.id }}">{# повтор карточки #}
+        <div class="card server-card h-100">
+            <div class="card-body p-2">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                    <div>
+                        <h5 class="card-title mb-1 fs-6">{{ server.name }}
+                          {% if server.type == 'balancer' %}
+                          <span class="badge bg-primary align-middle ms-1">Balancer</span>
+                          {% endif %}
+                        </h5>
+                        <small class="text-muted">ID: {{ server.id }}</small>
+                    </div>
+                    <span class="server-status-badge">
+                      <span class="badge bg-secondary-subtle text-secondary-emphasis rounded-pill">
+                        <span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span> Загружаю…
+                      </span>
+                    </span>
+                </div>
+                <div class="mb-2">
+                    <button class="btn btn-sm btn-outline-secondary" type="button" data-bs-toggle="collapse" data-bs-target="#panel-{{ server.id }}" aria-expanded="false" aria-controls="panel-{{ server.id }}">
+                      Показать адрес панели
+                    </button>
+                    <div class="collapse mt-2" id="panel-{{ server.id }}">
+                      <a href="https://{{ server.url }}:{{ server.port }}{% if server.secret_path %}/{{ server.secret_path }}{% endif %}" target="_blank" rel="noopener noreferrer">
+                          <code>{{ server.url }}:{{ server.port }}{% if server.secret_path %}/{{ server.secret_path }}{% endif %}</code>
+                      </a>
+                    </div>
+                </div>
+                <div class="mb-2">
+                  <span class="badge bg-secondary">Авто: {% if server.exclude_from_auto %}❌{% else %}✅{% endif %}</span>
+                  <span class="badge bg-info">Лимит: {{ server.max_clients if server.max_clients is defined else 0 }}</span>
+                  <span class="badge bg-warning text-dark">Приоритет: {{ server.priority if server.priority is defined else 0 }}</span>
+                  <span class="badge bg-success">Локация: {% if server.is_location %}✅{% else %}❌{% endif %}</span>
+                  <span class="badge bg-primary">Смена: {% if server.available_for_change is not defined or server.available_for_change %}✅{% else %}❌{% endif %}</span>
+                </div>
+                <div class="server-stats-block">
+                  <div class="text-muted small d-flex align-items-center gap-2">
+                    <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+                    <span>Загружаю данные сервера…</span>
+                  </div>
+                </div>
+            </div>
+            <div class="card-footer bg-transparent border-top-0 p-2 d-flex justify-content-between gap-2">
+                 <div class="d-flex gap-2">
+                   <form action="{{ url_for('admin.move_server_up', server_id=server.id) }}" method="post" class="d-inline">
+                      <button type="submit" class="btn btn-sm btn-outline-secondary" title="Вверх"><i class="bi bi-arrow-up"></i></button>
+                   </form>
+                   <form action="{{ url_for('admin.move_server_down', server_id=server.id) }}" method="post" class="d-inline">
+                      <button type="submit" class="btn btn-sm btn-outline-secondary" title="Вниз"><i class="bi bi-arrow-down"></i></button>
+                   </form>
+                 </div>
+                 <div class="d-flex gap-2">
+                   {% if server.type == 'balancer' %}
+                     <span class="badge bg-secondary align-self-center">Виртуальный</span>
+                     <form action="{{ url_for('admin.delete_server', server_id=server.id) }}" method="post" class="d-inline" onsubmit="return confirm('Удалить балансировщик {{ server.name }}?');">
+                         <button type="submit" class="btn btn-sm btn-outline-danger">
+                             <i class="bi bi-trash-fill"></i>
+                         </button>
+                     </form>
+                   {% else %}
+                     <a href="{{ url_for('admin.edit_server', server_id=server.id) }}" class="btn btn-sm btn-outline-primary">
+                        <i class="bi bi-pencil-fill me-1"></i> Редактировать
+                     </a>
+                     <form action="{{ url_for('admin.delete_server', server_id=server.id) }}" method="post" class="d-inline" onsubmit="return confirm('Вы уверены, что хотите удалить сервер {{ server.name }}?');">
+                         <button type="submit" class="btn btn-sm btn-outline-danger">
+                             <i class="bi bi-trash-fill"></i>
+                         </button>
+                     </form>
+                   {% endif %}
+                 </div>
+            </div>
+        </div>
+      </div>
+    {% else %}
+      <div class="col-12"><div class="text-muted small">Нет серверов со смешанными настройками</div></div>
+    {% endfor %}
+  </div>
+</div>
+
+
+<!-- Модальное окно для проверки новых локаций -->
+<div class="modal fade" id="checkNewLocationsModal" tabindex="-1" aria-labelledby="checkNewLocationsModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="checkNewLocationsModalLabel">
+                    <i class="bi bi-geo-alt me-2"></i>Добавить клиентов в локацию
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p>Эта операция проверит всех пользователей в режиме multi на наличие новой локации, которая была добавлена администратором.</p>
+                <div class="alert alert-info">
+                    <i class="bi bi-info-circle me-2"></i>
+                    <strong>Что произойдет:</strong>
+                    <ul class="mb-0 mt-2">
+                        <li>Найдены все пользователи с режимом подписки multi и активной подпиской</li>
+                        <li>Проверено наличие пользователя на выбранной локации</li>
+                        <li>Если пользователь отсутствует на выбранной локации, он будет автоматически добавлен на неё</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                <form action="{{ url_for('admin.check_new_locations') }}" method="post" id="checkNewLocationsForm">
+                    <div class="mb-3">
+                      <label class="form-label">Выберите локацию для добавления клиентов</label>
+                      <div class="form-text mb-2">
+                        Выберите одну локацию, чтобы добавить туда пользователей с режимом <b>multi</b>.
+                      </div>
+                      <div class="row row-cols-1 row-cols-md-2 g-2">
+                        {% for s in grouped.locations %}
+                        <div class="col">
+                          <div class="form-check">
+                            <input class="form-check-input" type="radio" name="location_id" id="loc_{{ s.id }}" value="{{ s.id }}" required>
+                            <label class="form-check-label" for="loc_{{ s.id }}">{{ s.name }} (ID: {{ s.id }})</label>
+                          </div>
+                        </div>
+                        {% endfor %}
+                      </div>
+                    </div>
+                    <button type="submit" class="btn btn-info">
+                        <i class="bi bi-geo-alt me-1"></i>Добавить клиента в локацию
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+const refreshDelay = 30000;
+let refreshTimer = null;
+const onlineCache = new Map(); // serverId -> { ts: number, emails: string[] }
+const netTrafficTotals = new Map(); // serverId -> { sent: number, recv: number, ts: number_ms }
+const _onlineByServer = new Map(); // serverId -> number
+const _activeByServer = new Map(); // serverId -> boolean
+const _serverDataById = new Map(); // serverId -> last server payload
+
+function updateAggregateSummary() {
+  try {
+    const totalServers = document.querySelectorAll('[id^="server-card-"]').length;
+    let activeServers = 0;
+    let totalOnline = 0;
+    _activeByServer.forEach((isActive) => { if (isActive) activeServers++; });
+    _onlineByServer.forEach((n) => { totalOnline += (Number(n) || 0); });
+    const elTotal = document.getElementById('agg-total-servers');
+    const elActive = document.getElementById('agg-active-servers');
+    const elOnline = document.getElementById('agg-total-online');
+    if (elTotal) elTotal.textContent = String(totalServers);
+    if (elActive) elActive.textContent = String(activeServers);
+    if (elOnline) elOnline.textContent = String(totalOnline);
+  } catch (e) { /* noop */ }
+}
+function renderServerStatus(server) {
+  console.log(`Обновляем статус сервера ${server.id}:`, server);
+  
+  const card = document.getElementById(`server-card-${server.id}`);
+  if (!card) {
+    console.warn(`Карточка сервера ${server.id} не найдена`);
+    return;
+  }
+  
+  // Обновляем статус
+  const badge = card.querySelector('.server-status-badge');
+  if (badge) {
+    let statusHtml = '';
+    if (server.status) {
+      statusHtml = '<span class="badge bg-success-subtle text-success-emphasis rounded-pill"><i class="bi bi-check-circle-fill me-1"></i> Работает</span>';
+      card.querySelector('.server-card')?.classList.add('shadow-ok');
+      card.querySelector('.server-card')?.classList.remove('shadow-bad');
+    } else if (server.timeout) {
+      statusHtml = '<span class="badge bg-warning-subtle text-warning-emphasis rounded-pill"><i class="bi bi-clock me-1"></i> Таймаут</span>';
+      card.querySelector('.server-card')?.classList.remove('shadow-ok');
+      card.querySelector('.server-card')?.classList.remove('shadow-bad');
+    } else if (server.error) {
+      statusHtml = '<span class="badge bg-danger-subtle text-danger-emphasis rounded-pill"><i class="bi bi-exclamation-triangle-fill me-1"></i> Ошибка</span>';
+      card.querySelector('.server-card')?.classList.add('shadow-bad');
+      card.querySelector('.server-card')?.classList.remove('shadow-ok');
+    } else {
+      statusHtml = '<span class="badge bg-danger-subtle text-danger-emphasis rounded-pill"><i class="bi bi-x-circle-fill me-1"></i> Не работает</span>';
+      card.querySelector('.server-card')?.classList.add('shadow-bad');
+      card.querySelector('.server-card')?.classList.remove('shadow-ok');
+    }
+    badge.innerHTML = statusHtml;
+  }
+  
+  // Удаляем старые алерты об ошибках и таймаутах
+  const oldAlerts = card.querySelectorAll('.alert-warning, .alert-danger');
+  oldAlerts.forEach(alert => alert.remove());
+  
+  // Добавляем новые алерты если есть ошибки или таймауты
+  const cardBody = card.querySelector('.card-body');
+  if (cardBody) {
+    if (server.timeout) {
+      const timeoutAlert = document.createElement('div');
+      timeoutAlert.className = 'alert alert-warning alert-sm mb-3';
+      timeoutAlert.innerHTML = '<i class="bi bi-clock me-1"></i><small>Превышен таймаут подключения (10с)</small>';
+      cardBody.insertBefore(timeoutAlert, cardBody.querySelector('.mb-3'));
+    }
+    
+    if (server.error) {
+      const errorAlert = document.createElement('div');
+      errorAlert.className = 'alert alert-danger alert-sm mb-3';
+      errorAlert.innerHTML = `<i class="bi bi-exclamation-triangle me-1"></i><small>Ошибка: ${server.error}</small>`;
+      cardBody.insertBefore(errorAlert, cardBody.querySelector('.mb-3'));
+    }
+  }
+  
+  // Статистика
+  const statsBlock = card.querySelector('.server-stats-block');
+  if (statsBlock) {
+    console.log(`Статистика для сервера ${server.id}:`, server.stats);
+    // Подготовка и вычисление производных метрик на клиенте (fallback)
+    try {
+      if (server.stats) {
+        if (server.stats.cpu_usage === undefined && typeof server.stats.cpu === 'number') {
+          server.stats.cpu_usage = Number(server.stats.cpu.toFixed(1));
+        }
+        if (server.stats.memory_usage === undefined && server.stats.mem && typeof server.stats.mem.current === 'number' && typeof server.stats.mem.total === 'number' && server.stats.mem.total > 0) {
+          server.stats.memory_usage = Number(((server.stats.mem.current / server.stats.mem.total) * 100).toFixed(1));
+        }
+        if (server.stats.disk_usage === undefined && server.stats.disk && typeof server.stats.disk.current === 'number' && typeof server.stats.disk.total === 'number' && server.stats.disk.total > 0) {
+          server.stats.disk_usage = Number(((server.stats.disk.current / server.stats.disk.total) * 100).toFixed(1));
+        }
+      }
+    } catch (e) {}
+
+    const hasAnyStats = !!(server.stats && (
+      server.stats.cpu_usage !== undefined ||
+      server.stats.memory_usage !== undefined ||
+      server.stats.disk_usage !== undefined ||
+      server.stats.active_users !== undefined ||
+      server.stats.online_users !== undefined ||
+      (server.stats.xray && server.stats.xray.state) ||
+      server.stats.uptime !== undefined ||
+      (server.stats.publicIP && (server.stats.publicIP.ipv4 || server.stats.publicIP.ipv6)) ||
+      server.stats.netIO !== undefined ||
+      server.stats.netTraffic !== undefined ||
+      server.stats.tcpCount !== undefined ||
+      server.stats.udpCount !== undefined
+    ));
+
+    if (hasAnyStats) {
+      let html = '<div class="mb-2"><div class="row g-1 small text-muted">';
+      if (server.stats.cpu_usage !== undefined) html += `<div class="col-6 col-lg-4"><i class="bi bi-cpu me-1"></i>CPU: <span class="fw-semibold text-body">${server.stats.cpu_usage}%</span></div>`;
+      if (server.stats.memory_usage !== undefined) html += `<div class="col-6 col-lg-4"><i class="bi bi-memory me-1"></i>RAM: <span class="fw-semibold text-body">${server.stats.memory_usage}%</span></div>`;
+      if (server.stats.disk_usage !== undefined) html += `<div class="col-6 col-lg-4"><i class="bi bi-hdd me-1"></i>Диск: <span class="fw-semibold text-body">${server.stats.disk_usage}%</span></div>`;
+      if (server.stats.active_users !== undefined) html += `<div class=\"col-6 col-lg-4\"><i class=\"bi bi-people me-1\"></i>Клиентов: <span class=\"fw-semibold text-body\">${server.stats.active_users}</span></div>`;
+      if (server.stats.netIO && (typeof server.stats.netIO.up === 'number' || typeof server.stats.netIO.down === 'number')) {
+        const upMBs = (Number(server.stats.netIO.up || 0) / (1024**2)).toFixed(1);
+        const downMBs = (Number(server.stats.netIO.down || 0) / (1024**2)).toFixed(1);
+        html += `<div class="col-6 col-lg-4"><i class="bi bi-arrow-up me-1"></i>Скорость ↑: <span class="fw-semibold text-body">${upMBs}MB/s</span></div>`;
+        html += `<div class="col-6 col-lg-4"><i class="bi bi-arrow-down me-1"></i>Скорость ↓: <span class="fw-semibold text-body">${downMBs}MB/s</span></div>`;
+      }
+      if (server.stats.online_users !== undefined) html += `<div class=\"col-6 col-lg-4\"><i class=\"bi bi-wifi me-1\"></i>Онлайн: <span class=\"fw-semibold text-body\">${server.stats.online_users}</span></div>`;
+      html += '</div></div>';
+
+      // Кнопка "Подробнее" → модалка
+      html += `<div class=\"mt-2\">`;
+      html += `<button class=\"btn btn-sm btn-outline-secondary server-details-btn\" type=\"button\" data-bs-toggle=\"modal\" data-bs-target=\"#serverDetailsModal\" data-server-id=\"${server.id}\">Подробнее</button>`;
+      html += `</div>`;
+
+      statsBlock.innerHTML = html;
+      console.log(`HTML для сервера ${server.id} обновлен`);
+      
+      // Детальные блоки убраны
+    } else {
+      console.log(`Нет статистики для сервера ${server.id}`);
+      statsBlock.innerHTML = '';
+    }
+  }
+  // Update aggregates
+  try {
+    _activeByServer.set(server.id, !!server.status);
+    _serverDataById.set(server.id, server);
+    let onlineCnt = 0;
+    if (server && server.stats && server.stats.online_users !== undefined) {
+      onlineCnt = Number(server.stats.online_users) || 0;
+    }
+    _onlineByServer.set(server.id, onlineCnt);
+    updateAggregateSummary();
+  } catch (e) { /* noop */ }
+  
+  // Обновляем кэш скоростей для общей суммы и перерисовываем агрегаты
+  try {
+    let upVal = 0, downVal = 0;
+    const nowTs = Date.now();
+    if (server && server.stats) {
+      if (server.stats.netIO && (typeof server.stats.netIO.up === 'number' || typeof server.stats.netIO.down === 'number')) {
+        upVal = typeof server.stats.netIO.up === 'number' ? server.stats.netIO.up : 0;
+        downVal = typeof server.stats.netIO.down === 'number' ? server.stats.netIO.down : 0;
+      } else if (server.stats.netTraffic && (typeof server.stats.netTraffic.sent === 'number' || typeof server.stats.netTraffic.recv === 'number')) {
+        const currSent = typeof server.stats.netTraffic.sent === 'number' ? server.stats.netTraffic.sent : 0;
+        const currRecv = typeof server.stats.netTraffic.recv === 'number' ? server.stats.netTraffic.recv : 0;
+        const prev = netTrafficTotals.get(server.id);
+        if (prev && typeof prev.sent === 'number' && typeof prev.recv === 'number' && typeof prev.ts === 'number') {
+          const dtSec = Math.max((nowTs - prev.ts) / 1000, 0.001);
+          const dSent = currSent - prev.sent;
+          const dRecv = currRecv - prev.recv;
+          upVal = dSent > 0 ? (dSent / dtSec) : 0;
+          downVal = dRecv > 0 ? (dRecv / dtSec) : 0;
+          if (!server.stats.netIO) server.stats.netIO = {};
+          server.stats.netIO.up = upVal;
+          server.stats.netIO.down = downVal;
+        }
+        netTrafficTotals.set(server.id, { sent: currSent, recv: currRecv, ts: nowTs });
+      }
+    }
+    // Агрегирующая скорость по всем серверам удалена по запросу
+  } catch (e) {}
+}
+// Построение HTML для модального окна деталей сервера
+function buildServerDetailsHtml(server){
+  try{
+    const st = server && server.stats ? server.stats : {};
+    let rows = [];
+    if (st.xray && typeof st.xray.state === 'string') {
+      const cls = (st.xray.state === 'running') ? 'text-success' : 'text-danger';
+      rows.push(`<div class="col-6 col-lg-3"><i class="bi bi-arrow-up-circle me-1"></i>X-RAY: <span class="fw-semibold ${cls}">${st.xray.state}</span></div>`);
+    }
+    if (typeof st.uptime === 'number') {
+      rows.push(`<div class="col-6 col-lg-3"><i class="bi bi-clock me-1"></i>Аптайм: <span class="fw-semibold text-body">${(st.uptime/3600).toFixed(1)}ч</span></div>`);
+    }
+    if (st.publicIP && st.publicIP.ipv4) {
+      rows.push(`<div class="col-6 col-lg-3"><i class="bi bi-globe me-1"></i>IP: <span class="fw-semibold text-body">${st.publicIP.ipv4}</span></div>`);
+    }
+    if (st.netTraffic && (typeof st.netTraffic.sent==='number' || typeof st.netTraffic.recv==='number')){
+      if (typeof st.netTraffic.sent==='number') rows.push(`<div class="col-6 col-lg-3"><i class="bi bi-arrow-up me-1"></i>Отправлено: <span class="fw-semibold text-body">${(st.netTraffic.sent/(1024**3)).toFixed(1)}GB</span></div>`);
+      if (typeof st.netTraffic.recv==='number') rows.push(`<div class="col-6 col-lg-3"><i class="bi bi-arrow-down me-1"></i>Получено: <span class="fw-semibold text-body">${(st.netTraffic.recv/(1024**3)).toFixed(1)}GB</span></div>`);
+    }
+    if (typeof st.tcpCount==='number') rows.push(`<div class="col-6 col-lg-3"><i class="bi bi-hdd-network me-1"></i>TCP: <span class="fw-semibold text-body">${st.tcpCount}</span></div>`);
+    if (typeof st.udpCount==='number') rows.push(`<div class="col-6 col-lg-3"><i class="bi bi-hdd-network me-1"></i>UDP: <span class="fw-semibold text-body">${st.udpCount}</span></div>`);
+    if (!rows.length){
+      return '<div class="text-muted">Нет подробных данных. Подождите обновления статуса…</div>';
+    }
+    return `<div class="border-top pt-2"><div class="row g-2 small text-muted">${rows.join('')}</div></div>`;
+  }catch(e){
+    return '<div class="text-muted">Ошибка формирования деталей.</div>';
+  }
+}
+
+document.addEventListener('click', function(ev){
+  const btn = ev.target.closest('.server-details-btn');
+  if (!btn) return;
+  try{
+    const sid = parseInt(btn.getAttribute('data-server-id'), 10);
+    const data = _serverDataById.get(sid);
+    const titleEl = document.getElementById('serverDetailsTitle');
+    const bodyEl = document.getElementById('serverDetailsBody');
+    if (titleEl) titleEl.textContent = data && data.name ? `${data.name} (ID: ${sid})` : `Сервер ID ${sid}`;
+    if (bodyEl) bodyEl.innerHTML = data ? buildServerDetailsHtml(data) : '<div class="text-center text-muted py-3"><span class="spinner-border spinner-border-sm me-2"></span>Загружаю…</div>';
+    // Настройка экшенов модалки
+    const baseServersPath = "{{ url_for('admin.settings_servers') }}"; // /<secret>/settings/servers
+    const delForm = document.getElementById('serverDetailsDeleteDisabledForm');
+    const legacyForm = document.getElementById('serverDetailsRestartLegacyForm');
+    const panelForm = document.getElementById('serverDetailsRestartPanelForm');
+    if (delForm) delForm.action = `${baseServersPath}/${sid}/delete_disabled`;
+    if (legacyForm) legacyForm.action = `${baseServersPath}/${sid}/xray_restart_legacy`;
+    if (panelForm) panelForm.action = `${baseServersPath}/${sid}/xray_restart_panel`;
+  }catch(e){}
+});
+function fetchStatuses() {
+  console.log('Инкрементально запрашиваем статусы серверов...');
+  // Собираем ID серверов по DOM и дергаем каждый отдельно с коротким таймаутом
+  const cards = Array.from(document.querySelectorAll('[id^="server-card-"]'));
+  cards.forEach((card, idx) => {
+    const idStr = card.id.replace('server-card-','');
+    const serverId = parseInt(idStr, 10);
+    const parts = window.location.pathname.split('/').filter(Boolean);
+    const secret = parts.length > 0 ? parts[0] : '';
+    const apiUrl = `/${secret}/api/server_status/${serverId}?timeout=8`;
+    fetch(apiUrl).then(r => r.json()).then(data => {
+      renderServerStatus(data);
+    }).catch(err => {
+      console.warn('Ошибка статуса сервера', serverId, err);
+    });
+  });
+}
+function stopRefresh() {
+  if (refreshTimer) {
+    clearInterval(refreshTimer);
+    refreshTimer = null;
+  }
+}
+function restartRefresh() {
+  stopRefresh();
+  try { netTrafficTotals.clear(); } catch (e) {}
+  fetchStatuses();
+  refreshTimer = setInterval(fetchStatuses, refreshDelay);
+}
+document.addEventListener('DOMContentLoaded', function() {
+  updateAggregateSummary();
+  restartRefresh();
+  // Инициализация tooltip для значка с подсказкой
+  const tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+  tooltipTriggerList.map(function (tooltipTriggerEl) {
+    return new bootstrap.Tooltip(tooltipTriggerEl);
+  });
+});
+window.addEventListener('beforeunload', stopRefresh);
+document.addEventListener('visibilitychange', function() {
+  if (document.hidden) {
+    stopRefresh();
+  } else {
+    restartRefresh();
+  }
+});
+
+</script>
+<!-- Modal: server details -->
+<div class="modal fade" id="serverDetailsModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content rounded-4">
+      <div class="modal-header">
+        <h5 class="modal-title" id="serverDetailsTitle">Детали сервера</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button>
+      </div>
+      <div class="modal-body" id="serverDetailsBody">
+        <div class="text-center text-muted py-3">
+          <span class="spinner-border spinner-border-sm me-2"></span>Загружаю…
+        </div>
+      </div>
+      <div class="modal-footer d-flex flex-column flex-sm-row gap-2">
+        <form id="serverDetailsDeleteDisabledForm" method="post" action="#" class="m-0 w-100">
+          <button type="submit" class="btn btn-sm btn-outline-warning w-100"><i class="bi bi-person-x"></i> Удалить отключенных</button>
+        </form>
+        <form id="serverDetailsRestartLegacyForm" method="post" action="#" class="m-0 w-100 w-sm-auto">
+          <button type="submit" class="btn btn-sm btn-outline-danger w-100"><i class="bi bi-arrow-repeat"></i> Перезапуск Xray (-v2.6.7)</button>
+        </form>
+        <form id="serverDetailsRestartPanelForm" method="post" action="#" class="m-0 w-100 w-sm-auto">
+          <button type="submit" class="btn btn-sm btn-outline-primary w-100"><i class="bi bi-arrow-repeat"></i> Перезапуск Xray (v2.7.0+)</button>
+        </form>
+        <button type="button" class="btn btn-sm btn-secondary w-100 w-sm-auto" data-bs-dismiss="modal">Закрыть</button>
+      </div>
+    </div>
+  </div>
+<style>
+/* Центрируем модалку на десктопе, на мобильных смещаем вверх с отступом */
+@media (max-width: 575.98px) {
+  #serverDetailsModal .modal-dialog { margin: .75rem auto; max-width: 95%; }
+  #serverDetailsModal .modal-content { margin-top: calc(8px + env(safe-area-inset-top)); border-radius: .75rem; max-height: calc(100vh - 2rem - env(safe-area-inset-top)); display: flex; flex-direction: column; }
+  #serverDetailsModal .modal-body { overflow-y: auto; -webkit-overflow-scrolling: touch; }
+  #serverDetailsModal .modal-footer { padding: .5rem; }
+  #serverDetailsModal .modal-title { font-size: 1rem; }
+}
+</style>
+ </div>
+{% endblock %} 

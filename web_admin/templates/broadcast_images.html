@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Картинки для рассылок{% endblock %}
+{% block content %}
+<div class="container mt-4">
+  <h2>Картинки для рассылок</h2>
+  {% if message %}
+    <div class="alert alert-info">{{ message }}</div>
+  {% endif %}
+  <form method="post" enctype="multipart/form-data" class="mb-4">
+    <div class="input-group" style="max-width: 400px;">
+      <input type="file" class="form-control" name="image" accept="image/*" required>
+      <button class="btn btn-primary" type="submit">Загрузить</button>
+    </div>
+  </form>
+  <div class="row">
+    {% for img in images %}
+      <div class="col-6 col-md-3 mb-4">
+        <div class="card h-100">
+          <img src="{{ url_for('admin.broadcast_image_preview', image_id=img['id']) }}" class="card-img-top" style="object-fit:cover;max-height:180px;">
+          <div class="card-body p-2">
+            <small class="text-muted">ID: {{ img['id'] }}<br>Загружено: {{ img['created_at']|default('—') }}</small>
+          </div>
+        </div>
+      </div>
+    {% else %}
+      <div class="col-12"><p class="text-muted">Нет загруженных картинок.</p></div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %} 

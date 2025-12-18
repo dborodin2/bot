@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+{% block title %}Тексты - {{ super() }}{% endblock %}
+{% block content %}
+<h2 class="mb-4">Тексты</h2>
+<div class="alert alert-warning d-flex align-items-center" role="alert">
+  <i class="bi bi-exclamation-triangle-fill me-2"></i>
+  <div>
+    Важно: После изменений откройте админ‑панель бота в Telegram (<code>/admin</code>) и нажмите «Перезагрузить настройки».
+  </div>
+  </div>
+<form method="post">
+    {% for group_name, settings_list in grouped_settings.items() %}
+        {% if settings_list %}
+            {% set cat_id = 'text_group_' ~ loop.index %}
+            <div class="card card-elev rounded-4 mb-4">
+                <div class="card-header bg-body-tertiary d-flex justify-content-between align-items-center">
+                    <h5 class="card-title mb-0">{{ group_name }}</h5>
+                    <button class="btn btn-sm btn-outline-secondary" type="button" data-bs-toggle="collapse" data-bs-target="#{{ cat_id }}" aria-expanded="false" aria-controls="{{ cat_id }}">
+                        Развернуть
+                    </button>
+                </div>
+                <div id="{{ cat_id }}" class="collapse">
+                    <div class="card-body">
+                        {% for setting in settings_list %}
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <label for="{{ setting.key }}" class="form-label mb-0"><code>{{ setting.key }}</code></label>
+                                <button type="button" class="btn btn-outline-secondary btn-sm p-0 d-inline-flex align-items-center justify-content-center" style="width:2rem;height:2rem" data-bs-target="#editTextModal" data-key="{{ setting.key }}" data-value="{{ setting.value|e }}" data-description="{{ setting.description|e }}" data-bs-toggle="modal" aria-label="Редактировать" title="Редактировать">
+                                    <i class="bi bi-pencil-square"></i>
+                                </button>
+                            </div>
+                            <p class="form-text text-muted mt-0">{{ setting.description }}</p>
+                            {% if setting.key in ('bot_protection_text','bot_protection_success_text','bot_protection_wrong_text') %}
+                            <textarea class="form-control" id="{{ setting.key }}" name="{{ setting.key }}" rows="6">{{ setting.value }}</textarea>
+                            {% elif setting.value and setting.value|length > 100 or '\n' in setting.value %}
+                            <textarea class="form-control" id="{{ setting.key }}" name="{{ setting.key }}" rows="4">{{ setting.value }}</textarea>
+                            {% else %}
+                            <input type="text" class="form-control" id="{{ setting.key }}" name="{{ setting.key }}" value="{{ setting.value }}">
+                            {% endif %}
+                        </div>
+                        {% if not loop.last %}<hr class="my-4">{% endif %}
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        {% endif %}
+    {% endfor %}
+    <button type="submit" class="btn btn-primary btn-lg mt-3">Сохранить все изменения</button>
+</form>
+
+<!-- Modal: inline edit text -->
+<div class="modal fade" id="editTextModal" tabindex="-1" aria-labelledby="editTextModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="editTextModalLabel">Редактирование текста</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <div class="mb-2">
+            <label class="form-label">Ключ</label>
+            <input type="text" class="form-control" id="modalTextKey" readonly>
+        </div>
+        <div class="mb-2">
+            <label class="form-label">Описание</label>
+            <input type="text" class="form-control" id="modalTextDescription" readonly>
+        </div>
+        <div>
+            <label class="form-label">Значение</label>
+            <textarea class="form-control" id="modalTextValue" rows="10"></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Закрыть</button>
+        <button type="button" class="btn btn-primary" id="saveTextInline">Сохранить</button>
+      </div>
+    </div>
+  </div>
+  </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  const editModal = document.getElementById('editTextModal');
+  if (!editModal) return;
+  editModal.addEventListener('show.bs.modal', function (event) {
+    const button = event.relatedTarget;
+    const key = button.getAttribute('data-key');
+    const value = button.getAttribute('data-value') || '';
+    const description = button.getAttribute('data-description') || '';
+    document.getElementById('modalTextKey').value = key;
+    document.getElementById('modalTextDescription').value = description;
+    document.getElementById('modalTextValue').value = value;
+  });
+
+  const saveBtn = document.getElementById('saveTextInline');
+  saveBtn.addEventListener('click', async function () {
+    const key = document.getElementById('modalTextKey').value;
+    const value = document.getElementById('modalTextValue').value;
+    const res = await fetch('{{ url_for('admin.settings_texts_update') }}', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ key, value })
+    });
+    try {
+      const data = await res.json();
+      if (data.ok) {
+        // Обновляем соответствующее поле формы на странице, чтобы не потерять контекст
+        const field = document.getElementById(key);
+        if (field) field.value = value;
+        // Закрываем модалку
+        const modal = bootstrap.Modal.getInstance(editModal);
+        modal.hide();
+      } else {
+        alert('Ошибка сохранения: ' + (data.error || 'unknown'));
+      }
+    } catch(e) {
+      alert('Ошибка сохранения');
+    }
+  });
+});
+</script>
+{% endblock %} 

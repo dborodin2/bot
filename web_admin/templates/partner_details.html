@@ -1,0 +1,201 @@
+{% extends "base.html" %}
+{% block title %}Партнёр {{ partner.telegram_id }} - {{ super() }}{% endblock %}
+{% block content %}
+<div class="container-fluid">
+  <div class="row">
+    <div class="col-12">
+      <h2 class="mb-4">💠 Партнёр: {% if partner.username %}<span title="{{ partner.username }}">{{ partner.username }}</span>{% else %}{{ partner.telegram_id }}{% endif %}</h2>
+      <a href="{{ url_for('admin.partners_list') }}" class="btn btn-outline-secondary mb-3">← Назад к списку</a>
+      
+      <!-- Основная информация -->
+      <div class="card shadow-sm rounded-4 border-0 mb-3">
+        <div class="card-header bg-body-tertiary">
+          <h5 class="mb-0">Основная информация</h5>
+        </div>
+        <div class="card-body">
+          <div class="row">
+            <div class="col-md-6">
+              <p><strong>Telegram ID:</strong> <code>{{ partner.telegram_id }}</code></p>
+              <p><strong>Имя:</strong> {% if partner.username %}<span title="{{ partner.username }}">{{ partner.username }}</span>{% else %}—{% endif %}</p>
+              <p><strong>Код партнёра:</strong> <code>{{ partner.partner_ref_code or '—' }}</code></p>
+              {% if partner_link %}
+              <p><strong>Партнёрская ссылка:</strong><br><code>{{ partner_link }}</code></p>
+              {% endif %}
+            </div>
+            <div class="col-md-6">
+              <p><strong>Баланс:</strong> <span class="badge bg-success fs-5">{{ partner.balance }} ₽</span></p>
+              <p><strong>Приглашено:</strong> {{ referrals_total }}</p>
+              <p><strong>Успешных платежей рефералов:</strong> {{ payments_count }}</p>
+            </div>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Корректировка баланса -->
+      <div class="card shadow-sm rounded-4 border-0 mb-3">
+        <div class="card-header bg-body-tertiary">
+          <h5 class="mb-0">Корректировка баланса</h5>
+        </div>
+        <div class="card-body">
+          <form method="post">
+            <input type="hidden" name="action" value="adjust_balance">
+            <div class="row">
+              <div class="col-md-6">
+                <label for="amount" class="form-label">Сумма (₽)</label>
+                <input type="number" step="0.01" class="form-control" id="amount" name="amount" placeholder="Введите сумму (+ или -)">
+                <small class="text-muted">Положительное значение для увеличения, отрицательное для уменьшения</small>
+              </div>
+              <div class="col-md-6">
+                <label for="comment" class="form-label">Комментарий (опционально)</label>
+                <input type="text" class="form-control" id="comment" name="comment" placeholder="Причина изменения">
+              </div>
+            </div>
+            <button type="submit" class="btn btn-warning mt-3">Применить изменение</button>
+          </form>
+        </div>
+      </div>
+      
+      <!-- Приглашённые -->
+      <div class="card shadow-sm rounded-4 border-0 mb-3">
+        <div class="card-header bg-body-tertiary">
+          <h5 class="mb-0">Приглашённые пользователи (всего: {{ referrals_total or referrals|length }})</h5>
+        </div>
+        <div class="card-body">
+          {% if referrals %}
+          <div class="table-responsive">
+            <table class="table table-sm table-hover">
+              <thead>
+                <tr>
+                  <th>Telegram ID</th>
+                  <th>Имя</th>
+                  <th>Дата приглашения</th>
+                  <th>Действия</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for r in referrals %}
+                <tr>
+                  <td><a href="{{ url_for('admin.user_details', telegram_id=r.telegram_id) }}"><code>{{ r.telegram_id }}</code></a></td>
+                  <td>{% if r.username %}<span title="{{ r.username }}">{{ r.username }}</span>{% else %}—{% endif %}</td>
+                  <td>{{ r.created_msk }}</td>
+                  <td>
+                    <a href="{{ url_for('admin.user_details', telegram_id=r.telegram_id) }}" class="btn btn-sm btn-outline-primary">Детали</a>
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          {% if referrals_total_pages and referrals_total_pages > 1 %}
+          <nav>
+            <ul class="pagination justify-content-center">
+              {% if referrals_page and referrals_page > 1 %}
+              <li class="page-item">
+                <a class="page-link" href="{{ url_for('admin.partner_details', telegram_id=partner.telegram_id, ref_page=referrals_page-1) }}">Назад</a>
+              </li>
+              {% endif %}
+              {% for p in range(1, referrals_total_pages + 1) %}
+                {% if p == referrals_page %}
+                <li class="page-item active"><span class="page-link">{{ p }}</span></li>
+                {% elif p <= 3 or p > referrals_total_pages - 3 or (p >= referrals_page - 2 and p <= referrals_page + 2) %}
+                <li class="page-item"><a class="page-link" href="{{ url_for('admin.partner_details', telegram_id=partner.telegram_id, ref_page=p) }}">{{ p }}</a></li>
+                {% elif p == 4 or p == referrals_total_pages - 3 %}
+                <li class="page-item disabled"><span class="page-link">...</span></li>
+                {% endif %}
+              {% endfor %}
+              {% if referrals_page and referrals_page < referrals_total_pages %}
+              <li class="page-item">
+                <a class="page-link" href="{{ url_for('admin.partner_details', telegram_id=partner.telegram_id, ref_page=referrals_page+1) }}">Вперёд</a>
+              </li>
+              {% endif %}
+            </ul>
+          </nav>
+          {% endif %}
+          {% else %}
+          <p class="text-muted">Нет приглашённых пользователей</p>
+          {% endif %}
+        </div>
+      </div>
+      
+      <!-- История начислений -->
+      <div class="card shadow-sm rounded-4 border-0 mb-3">
+        <div class="card-header bg-body-tertiary">
+          <h5 class="mb-0">История начислений ({{ accruals_total }})</h5>
+        </div>
+        <div class="card-body">
+          {% if accruals %}
+          <div class="table-responsive">
+            <table class="table table-sm table-hover">
+              <thead>
+                <tr>
+                  <th>Дата (МСК)</th>
+                  <th>Плательщик</th>
+                  <th>Сумма платежа</th>
+                  <th>Валюта</th>
+                  <th>%</th>
+                  <th>Бонус, ₽</th>
+                  <th>Payment ID</th>
+                  <th>Комментарий</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for a in accruals %}
+                <tr>
+                  <td>{{ a.created_msk }}</td>
+                  <td>
+                  {% if a.payer_id > 0 %}
+                    <a href="{{ url_for('admin.user_details', telegram_id=a.payer_id) }}"><code>{{ a.payer_id }}</code></a>
+                  {% else %}
+                    <span class="badge bg-dark">Администратор</span>
+                  {% endif %}
+                  </td>
+                  <td>{{ a.amount }}</td>
+                  <td>{{ a.currency }}</td>
+                  <td>{{ a.percent }}</td>
+                  <td><strong>{{ a.bonus }}</strong></td>
+                  <td><small>{{ a.payment_id or '—' }}</small></td>
+                  <td><small>{{ a.comment or '—' }}</small></td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          
+          <!-- Pagination for accruals -->
+          {% if accruals_total_pages > 1 %}
+          <nav>
+            <ul class="pagination justify-content-center">
+              {% if accruals_page > 1 %}
+              <li class="page-item">
+                <a class="page-link" href="{{ url_for('admin.partner_details', telegram_id=partner.telegram_id, accruals_page=accruals_page-1) }}">Назад</a>
+              </li>
+              {% endif %}
+              
+              {% for p in range(1, accruals_total_pages + 1) %}
+                {% if p == accruals_page %}
+                <li class="page-item active"><span class="page-link">{{ p }}</span></li>
+                {% elif p <= 3 or p > accruals_total_pages - 3 or (p >= accruals_page - 2 and p <= accruals_page + 2) %}
+                <li class="page-item"><a class="page-link" href="{{ url_for('admin.partner_details', telegram_id=partner.telegram_id, accruals_page=p) }}">{{ p }}</a></li>
+                {% elif p == 4 or p == accruals_total_pages - 3 %}
+                <li class="page-item disabled"><span class="page-link">...</span></li>
+                {% endif %}
+              {% endfor %}
+              
+              {% if accruals_page < accruals_total_pages %}
+              <li class="page-item">
+                <a class="page-link" href="{{ url_for('admin.partner_details', telegram_id=partner.telegram_id, accruals_page=accruals_page+1) }}">Вперёд</a>
+              </li>
+              {% endif %}
+            </ul>
+          </nav>
+          {% endif %}
+          {% else %}
+          <p class="text-muted">Начислений пока нет</p>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+

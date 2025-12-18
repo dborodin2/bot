@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Логи бота и админки{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <h2 class="mb-4">📝 Логи бота и веб-админки</h2>
+  
+  <div class="row mb-3">
+    <div class="col-md-6">
+      <div class="alert alert-info">
+        <strong>bot.log:</strong> {{ "%.1f"|format(bot_size / 1024) }} KB
+      </div>
+    </div>
+    <div class="col-md-6">
+      <div class="alert alert-info">
+        <strong>web_admin.log:</strong> {{ "%.1f"|format(web_size / 1024) }} KB
+      </div>
+    </div>
+  </div>
+  
+  <div class="row">
+    <div class="col-md-6 mb-4">
+      <div class="card">
+        <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+          <span>Лог бота (bot.log)</span>
+          <small>{{ "%.1f"|format(bot_size / 1024) }} KB</small>
+        </div>
+        <div class="card-body" style="max-height: 500px; overflow-y: auto; background: #222; color: #eee; font-family: monospace; font-size: 13px;">
+          <pre>{{ bot_log }}</pre>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-6 mb-4">
+      <div class="card">
+        <div class="card-header bg-info text-white d-flex justify-content-between align-items-center">
+          <span>Лог веб-админки (web_admin.log)</span>
+          <small>{{ "%.1f"|format(web_size / 1024) }} KB</small>
+        </div>
+        <div class="card-body" style="max-height: 500px; overflow-y: auto; background: #222; color: #eee; font-family: monospace; font-size: 13px;">
+          <pre>{{ web_log }}</pre>
+        </div>
+      </div>
+    </div>
+  </div>
+  
+  <div class="text-center">
+    <a href="{{ url_for('admin.view_logs') }}" class="btn btn-outline-secondary mt-3">
+      <i class="bi bi-arrow-clockwise"></i> Обновить логи
+    </a>
+  </div>
+</div>
+{% endblock %} 

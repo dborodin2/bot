@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Обновления{% endblock %}
+{% block content %}
+<h2>Обновления</h2>
+{% if '|' in app_version %}
+  {% set ver, date = app_version.split('|', 1) %}
+  <div class="mb-3 text-muted">Текущая версия: <strong>{{ ver.strip() }}</strong> <span class="ms-2">от {{ date.strip() }}</span></div>
+{% else %}
+  <div class="mb-3 text-muted">Текущая версия: <strong>{{ app_version }}</strong></div>
+{% endif %}
+<form method="post" enctype="multipart/form-data" class="mb-4">
+    <div class="mb-3">
+        <input type="file" name="update_zip" accept=".zip" class="form-control" required>
+    </div>
+    <button type="submit" class="btn btn-primary">Загрузить и обновить код</button>
+</form>
+
+{% if whats_new %}
+<div class="card shadow-sm border-0 rounded-4 mb-4">
+  <div class="card-body">
+    <h5 class="card-title mb-2"><i class="bi bi-stars me-1"></i>Что нового в этой версии</h5>
+    <pre class="bg-body-tertiary p-3 rounded border mb-0" style="white-space:pre-wrap">{{ whats_new }}</pre>
+  </div>
+ </div>
+{% endif %}
+<div class="alert alert-warning">
+  <i class="bi bi-exclamation-triangle me-1"></i>
+  После загрузки и применения обновления обязательно нажмите
+  <strong>«Перезапустить всё»</strong>, чтобы перезапустить все сервисы (vpn-bot, vpn-webadmin, xuiweb) и применить изменения.
+  Без перезапуска часть изменений может не вступить в силу.
+  
+</div>
+<div class="d-flex flex-column flex-md-row gap-2">
+  <form method="post" action="{{ url_for('admin.restart_all') }}" onsubmit="return confirm('Перезапустить только vpn-bot.service?');">
+      <button type="submit" class="btn btn-outline-danger">
+          <i class="bi bi-arrow-repeat"></i> Перезапустить только бота
+      </button>
+  </form>
+  <form method="post" action="{{ url_for('admin.restart_services') }}" onsubmit="return confirm('Перезапустить все сервисы (vpn-bot, vpn-webadmin, xuiweb)?');">
+      <button type="submit" class="btn btn-danger">
+          <i class="bi bi-arrow-clockwise"></i> Перезапустить всё
+      </button>
+  </form>
+</div>
+{% endblock %} 

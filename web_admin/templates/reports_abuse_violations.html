@@ -1,0 +1,347 @@
+{% extends "base.html" %}
+
+{% block title %}Нарушения AbuseGuardX - Отчеты (beta){% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="h3 mb-0">🛡️ Нарушения AbuseGuardX</h1>
+        <a href="{{ url_for('admin.reports_index') }}" class="btn btn-secondary">
+            <i class="bi bi-arrow-left"></i> Назад к отчетам
+        </a>
+    </div>
+    
+    {% if stats %}
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card text-white bg-primary">
+                <div class="card-body">
+                    <h5 class="card-title">Всего нарушений</h5>
+                    <h2 class="mb-0">{{ stats.total or 0 }}</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-white bg-danger">
+                <div class="card-body">
+                    <h5 class="card-title">Активные</h5>
+                    <h2 class="mb-0">{{ stats.active or 0 }}</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-white bg-success">
+                <div class="card-body">
+                    <h5 class="card-title">Решенные</h5>
+                    <h2 class="mb-0">{{ stats.resolved or 0 }}</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-white bg-info">
+                <div class="card-body">
+                    <h5 class="card-title">Уникальных пользователей</h5>
+                    <h2 class="mb-0">{{ stats.unique_users or 0 }}</h2>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+    
+    <div class="card">
+        <div class="card-header">
+            <h5 class="mb-0">Список нарушений</h5>
+        </div>
+        <div class="card-body">
+            {% if violations and violations|length > 0 %}
+            <div class="table-responsive">
+                <table class="table table-hover table-striped" id="violationsTable">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Пользователь</th>
+                            <th>Лимит IP</th>
+                            <th>Обнаружено IP</th>
+                            <th>Превышение</th>
+                            <th>Серверы</th>
+                            <th>Статус</th>
+                            <th>Первое обнаружение</th>
+                            <th>Последнее обнаружение</th>
+                            <th>Действия</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for violation in violations %}
+                        <tr>
+                            <td>{{ violation.id }}</td>
+                            <td>
+                                <a href="{{ url_for('admin.user_details', telegram_id=violation.telegram_id) }}" 
+                                   class="text-decoration-none">
+                                    <strong>{{ violation.telegram_id }}</strong>
+                                    {% if violation.username %}
+                                    <br><small class="text-muted">@{{ violation.username }}</small>
+                                    {% endif %}
+                                    {% if violation.xui_client_email %}
+                                    <br><small class="text-muted">{{ violation.xui_client_email }}</small>
+                                    {% endif %}
+                                </a>
+                            </td>
+                            <td>
+                                <span class="badge bg-secondary">{{ violation.limit_ip }}</span>
+                            </td>
+                            <td>
+                                <span class="badge bg-danger">{{ violation.detected_ips }}</span>
+                            </td>
+                            <td>
+                                <span class="badge bg-warning text-dark">
+                                    +{{ violation.detected_ips - violation.limit_ip }}
+                                </span>
+                            </td>
+                            <td>
+                                {% if violation.servers_affected %}
+                                    {% for server_id in violation.servers_affected %}
+                                        <span class="badge bg-info">{{ server_id }}</span>
+                                    {% endfor %}
+                                {% else %}
+                                    <span class="text-muted">-</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if violation.status == 'active' %}
+                                    <span class="badge bg-danger">Активно</span>
+                                {% elif violation.status == 'resolved' %}
+                                    <span class="badge bg-success">Решено</span>
+                                {% elif violation.status == 'ignored' %}
+                                    <span class="badge bg-secondary">Игнорировано</span>
+                                {% else %}
+                                    <span class="badge bg-secondary">{{ violation.status }}</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <small>{{ violation.first_detected_at[:19] if violation.first_detected_at else '-' }}</small>
+                            </td>
+                            <td>
+                                <small>{{ violation.last_detected_at[:19] if violation.last_detected_at else '-' }}</small>
+                            </td>
+                            <td>
+                                {% if violation.status == 'active' %}
+                                <div class="btn-group btn-group-sm" role="group">
+                                    <button type="button" class="btn btn-success btn-sm" 
+                                            onclick="resolveViolation({{ violation.id }})"
+                                            title="Пометить как решенное">
+                                        <i class="bi bi-check-circle"></i>
+                                    </button>
+                                    <button type="button" class="btn btn-secondary btn-sm" 
+                                            onclick="ignoreViolation({{ violation.id }})"
+                                            title="Игнорировать">
+                                        <i class="bi bi-x-circle"></i>
+                                    </button>
+                                </div>
+                                {% endif %}
+                                {% if violation.ip_addresses %}
+                                <button type="button" class="btn btn-info btn-sm mt-1 show-ips-btn" 
+                                        data-violation-id="{{ violation.id }}"
+                                        data-ip-addresses="{{ violation.ip_addresses|tojson|e }}"
+                                        data-ip-addresses-by-server="{{ violation.ip_addresses_by_server|tojson|e }}"
+                                        data-servers-affected="{{ violation.servers_affected|tojson|e }}"
+                                        title="Показать IP адреса с указанием серверов">
+                                    <i class="bi bi-list-ul"></i> IP
+                                </button>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="alert alert-info">
+                <i class="bi bi-info-circle"></i> Нарушений не найдено.
+                {% if not violations %}
+                <br><small class="text-muted">Проверьте, что AbuseGuardX запущен и выполняет проверки пользователей.</small>
+                {% endif %}
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Modal для отображения IP адресов -->
+<div class="modal fade" id="ipsModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">IP адреса нарушения #<span id="violationId"></span></h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div id="ipsList"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Закрыть</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function resolveViolation(violationId) {
+    if (!confirm('Пометить нарушение как решенное?')) return;
+    
+    fetch(`/admin123/api/reports/resolve-violation/${violationId}`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            alert('Нарушение помечено как решенное');
+            location.reload();
+        } else {
+            alert('Ошибка: ' + (data.error || 'Неизвестная ошибка'));
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('Ошибка при выполнении запроса');
+    });
+}
+
+function ignoreViolation(violationId) {
+    const notes = prompt('Введите примечание (необязательно):');
+    if (notes === null) return;
+    
+    fetch(`/admin123/api/reports/ignore-violation/${violationId}`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ notes: notes })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            alert('Нарушение помечено как игнорируемое');
+            location.reload();
+        } else {
+            alert('Ошибка: ' + (data.error || 'Неизвестная ошибка'));
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('Ошибка при выполнении запроса');
+    });
+}
+
+// Обработчик для кнопок показа IP адресов
+document.addEventListener('DOMContentLoaded', function() {
+    document.querySelectorAll('.show-ips-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const violationId = this.getAttribute('data-violation-id');
+            const ipAddressesStr = this.getAttribute('data-ip-addresses');
+            const ipAddressesByServerStr = this.getAttribute('data-ip-addresses-by-server');
+            const serversAffectedStr = this.getAttribute('data-servers-affected');
+            
+            let ipAddresses = [];
+            let ipAddressesByServer = {};
+            let serversAffected = [];
+            
+            try {
+                ipAddresses = JSON.parse(ipAddressesStr || '[]');
+            } catch (e) {
+                console.error('Ошибка парсинга ipAddresses:', e);
+            }
+            
+            try {
+                ipAddressesByServer = JSON.parse(ipAddressesByServerStr || '{}');
+            } catch (e) {
+                console.error('Ошибка парсинга ipAddressesByServer:', e);
+            }
+            
+            try {
+                serversAffected = JSON.parse(serversAffectedStr || '[]');
+            } catch (e) {
+                console.error('Ошибка парсинга serversAffected:', e);
+            }
+            
+            showIPs(violationId, ipAddresses, ipAddressesByServer, serversAffected);
+        });
+    });
+});
+
+function showIPs(violationId, ipAddresses, ipAddressesByServer, serversAffected) {
+    document.getElementById('violationId').textContent = violationId;
+    const ipsList = document.getElementById('ipsList');
+    let html = '';
+    
+    // Проверяем типы данных
+    if (!Array.isArray(ipAddresses)) {
+        console.warn('ipAddresses не является массивом:', typeof ipAddresses, ipAddresses);
+        ipAddresses = [];
+    }
+    
+    if (typeof ipAddressesByServer !== 'object' || Array.isArray(ipAddressesByServer)) {
+        console.warn('ipAddressesByServer не является объектом:', typeof ipAddressesByServer, ipAddressesByServer);
+        ipAddressesByServer = {};
+    }
+    
+    // Если есть структурированные данные по серверам, показываем их
+    if (ipAddressesByServer && Object.keys(ipAddressesByServer).length > 0) {
+        // Группируем по серверам
+        Object.keys(ipAddressesByServer).forEach(serverId => {
+            const serverIPs = ipAddressesByServer[serverId];
+            if (Array.isArray(serverIPs) && serverIPs.length > 0) {
+                html += '<div class="mb-3">';
+                html += `<h6 class="text-primary mb-2"><i class="bi bi-server"></i> Сервер #${serverId}</h6>`;
+                html += '<ul class="list-group">';
+                
+                serverIPs.forEach(ip => {
+                    // Проверяем, что ip - это строка
+                    if (typeof ip !== 'string') {
+                        ip = String(ip);
+                    }
+                    // Проверяем, не плейсхолдер ли это
+                    if (ip.startsWith('online_')) {
+                        html += '<li class="list-group-item"><span class="badge bg-warning text-dark">Онлайн (IP не получены)</span></li>';
+                    } else {
+                        html += `<li class="list-group-item"><code>${ip}</code></li>`;
+                    }
+                });
+                
+                html += '</ul>';
+                html += '</div>';
+            }
+        });
+        
+        // Показываем общее количество уникальных IP
+        html += `<div class="alert alert-info mt-3"><strong>Всего уникальных IP:</strong> ${ipAddresses ? ipAddresses.length : 0}</div>`;
+    } else if (ipAddresses && ipAddresses.length > 0) {
+        // Fallback: показываем просто список IP (для старых записей)
+        html += '<ul class="list-group">';
+        ipAddresses.forEach(ip => {
+            // Проверяем, что ip - это строка
+            if (typeof ip !== 'string') {
+                ip = String(ip);
+            }
+            if (ip.startsWith('online_')) {
+                html += '<li class="list-group-item"><span class="badge bg-warning text-dark">Онлайн (IP не получены)</span></li>';
+            } else {
+                html += `<li class="list-group-item"><code>${ip}</code></li>`;
+            }
+        });
+        html += '</ul>';
+        html += `<p class="mt-3"><strong>Всего IP адресов: ${ipAddresses.length}</strong></p>`;
+    } else {
+        html = '<p class="text-muted">IP адреса не указаны</p>';
+    }
+    
+    ipsList.innerHTML = html;
+    
+    const modal = new bootstrap.Modal(document.getElementById('ipsModal'));
+    modal.show();
+}
+</script>
+{% endblock %}
+

@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Тексты и Настройки - {{ super() }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="h2">Тексты и Настройки</h1>
+    <div>
+        <button type="submit" form="settings-form" class="btn btn-primary">
+            <i class="bi bi-save-fill"></i> Сохранить все изменения
+        </button>
+    </div>
+</div>
+
+<p class="text-muted">Здесь вы можете изменить все тексты, которые видит пользователь, а также основные параметры бота. После сохранения не забудьте перезагрузить настройки в самом боте.</p>
+
+<form method="post" id="settings-form">
+    {% for group_name, settings_list in grouped_settings.items() %}
+        {% if settings_list %}
+            <h3 class="mt-4">{{ group_name }}</h3>
+            <div class="card">
+                <div class="card-body">
+                    {% for setting in settings_list %}
+                    <div class="mb-3">
+                        <label for="{{ setting.key }}" class="form-label">
+                            <code>{{ setting.key }}</code>
+                        </label>
+                        <p class="form-text text-muted mt-0">{{ setting.description }}</p>
+                        
+                        {% if setting.value and setting.value|length > 100 or '\n' in setting.value %}
+                        <textarea class="form-control" id="{{ setting.key }}" name="{{ setting.key }}" rows="4">{{ setting.value }}</textarea>
+                        {% else %}
+                        <input type="text" class="form-control" id="{{ setting.key }}" name="{{ setting.key }}" value="{{ setting.value }}">
+                        {% endif %}
+                    </div>
+                    {% if not loop.last %}<hr class="my-4">{% endif %}
+                    {% endfor %}
+                </div>
+            </div>
+        {% endif %}
+    {% endfor %}
+</form>
+
+<div class="my-4 text-center">
+    <button type="submit" form="settings-form" class="btn btn-lg btn-success">
+        <i class="bi bi-save-fill"></i> Сохранить все изменения
+    </button>
+</div>
+
+{% endblock %} 

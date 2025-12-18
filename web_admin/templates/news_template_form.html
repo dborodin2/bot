@@ -1,0 +1,41 @@
+{% extends 'base.html' %}
+{% block title %}{% if action == 'add' %}Добавить шаблон{% else %}Редактировать шаблон{% endif %}{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <div class="row mb-3">
+    <div class="col-12 col-md-8 mx-auto">
+      <div class="card card-elev rounded-4">
+        <div class="card-header bg-body-tertiary">
+          <h5 class="mb-0">{% if action == 'add' %}Добавить шаблон{% else %}Редактировать шаблон{% endif %}</h5>
+        </div>
+        <div class="card-body">
+          <form method="post">
+            <div class="mb-3">
+              <label for="title" class="form-label">Название шаблона</label>
+              <input type="text" class="form-control" id="title" name="title" required value="{{ template.title if template else '' }}">
+            </div>
+            <div class="mb-3">
+              <label for="body" class="form-label">Текст шаблона</label>
+              <textarea class="form-control" id="body" name="body" rows="5" required>{{ template.body if template else '' }}</textarea>
+            </div>
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label for="custom_btn_text" class="form-label">Название кастомной кнопки</label>
+                <input type="text" class="form-control" id="custom_btn_text" name="custom_btn_text" value="{{ template.custom_btn_text if template and template.custom_btn_text else '' }}" placeholder="Например: Открыть сайт">
+                <div class="form-text">Опционально. Если заполнено вместе со ссылкой — добавится кнопка.</div>
+              </div>
+              <div class="col-md-6">
+                <label for="custom_btn_url" class="form-label">Ссылка для кнопки</label>
+                <input type="url" class="form-control" id="custom_btn_url" name="custom_btn_url" value="{{ template.custom_btn_url if template and template.custom_btn_url else '' }}" placeholder="https://example.com">
+                <div class="form-text">Начинается с http:// или https://</div>
+              </div>
+            </div>
+            <button type="submit" class="btn btn-success">{% if action == 'add' %}Добавить{% else %}Сохранить{% endif %}</button>
+            <a href="{{ url_for('admin.news_templates_list') }}" class="btn btn-outline-secondary ms-2">Отмена</a>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %} 

@@ -1,0 +1,927 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>{{ project_name }} - Подписка</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        /* NEW: Import Oswald font for the project name */
+        @import url('https://fonts.googleapis.com/css2?family=Oswald:wght@700&display=swap');
+
+        /* --- Apple iOS Style Theme --- */
+        :root {
+            --bg-color: #F2F2F7;
+            --card-bg: #FFFFFF;
+            --accent-color: #007AFF;
+            --green-color: #34C759; /* Apple Green */
+            --text-primary: #000000;
+            --text-secondary: #636366;
+            --separator-color: #C6C6C8;
+            --control-bg: #E5E5EA;
+            --status-active-bg: #E7F2FF; /* This will be overridden */
+            --status-active-text: #0063D1; /* This will be overridden */
+            --status-expired-bg: #FFF0F0;
+            --status-expired-text: #D92D20;
+            --warning-bg: #FFFBEB;
+            --warning-text: #B54708;
+            --warning-border: #FEDF89;
+        }
+
+        *, *::before, *::after { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            margin: 0;
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            overscroll-behavior-y: none;
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 480px;
+            margin: 0 auto;
+            padding: 1.5rem 0.8rem calc(65px + 1.5rem) 0.8rem; /* Padding for tab bar */
+        }
+
+        /* MODIFIED: Added flex display for icons in h1 */
+        h1 {
+            font-size: clamp(1.75rem, 8vw, 2rem); /* Responsive font size */
+            font-weight: 700;
+            margin: 0 0 1.5rem 0.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+        h1 .h1-icon {
+            width: 2rem;
+            height: 2rem;
+            color: var(--accent-color);
+            stroke-width: 2;
+        }
+
+        h2 { font-size: 0.85rem; font-weight: 500; color: var(--text-secondary); text-transform: uppercase; margin: 2rem 0 0.5rem 1rem; }
+        h2:first-of-type { margin-top: 1.5rem; }
+
+        /* --- Main Info Card --- */
+        .info-card { background: var(--card-bg); border-radius: 14px; padding: 0.9rem; }
+        .card-header { display: flex; justify-content: space-between; align-items: center; padding-bottom: 0.75rem; margin-bottom: 0.75rem; border-bottom: 1px solid var(--separator-color); }
+        
+        /* MODIFIED: Changed project name font, color, and style to match image */
+        .card-header .project-name {
+            font-family: 'Oswald', 'Inter', sans-serif;
+            font-size: 1.4rem;
+            font-weight: 700;
+            color: var(--text-primary); /* Dark letters */
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .status-badge { font-size: 0.72rem; padding: 0.22em 0.6em; border-radius: 99px; font-weight: 600; }
+        
+        .status-badge.active {
+            background-color: var(--green-color);
+            color: white;
+            box-shadow: 0 0 10px rgba(52, 199, 89, 0.7);
+        }
+        .status-badge.expired { background-color: var(--status-expired-bg); color: var(--status-expired-text); }
+        
+        .card-details { display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; }
+        .detail-item { display: flex; align-items: center; gap: 0.5rem; }
+        
+        .detail-emoji { font-size: 1.2rem; width: 1.25rem; text-align: center; }
+        .detail-info { display: flex; flex-direction: column; gap: 0.2rem; }
+
+        /* MODIFIED: Adjusted label font size */
+        .detail-label { font-size: 0.7rem; color: var(--text-secondary); }
+        /* MODIFIED: Adjusted value font size and weight */
+        .detail-value { font-size: 0.85rem; font-weight: 600; overflow-wrap: break-word; }
+
+        /* --- List Group (iOS Settings Style) --- */
+        .list-group { background-color: var(--card-bg); border-radius: 12px; margin: 0; padding: 0; }
+        .list-item { display: flex; align-items: center; padding: 0.8rem 1rem; text-decoration: none; color: var(--text-primary); position: relative; cursor: pointer; }
+        .list-item:not(:last-child)::after { content: ''; position: absolute; bottom: 0; left: 3.25rem; right: 0; height: 1px; background-color: var(--separator-color); transform: scaleY(0.5); }
+        .list-item .icon { color: var(--accent-color); width: 1.5rem; height: 1.5rem; margin-right: 1rem; display: grid; place-items: center; }
+        /* Style for new img icons */
+        .list-item .icon img { width: 100%; height: auto; }
+        .list-item .text { font-weight: 500; flex: 1; }
+        .list-item .right-content { margin-left: auto; display: flex; align-items: center; gap: 0.75rem; }
+        .list-item .chevron { color: var(--separator-color); }
+        .price-chip { background: var(--control-bg); color: var(--text-secondary); font-size: 0.8rem; font-weight: 600; padding: 0.2rem 0.6rem; border-radius: 99px; }
+
+        /* Bigger Action Buttons */
+        .action-list-group .list-item { padding: 0.85rem; }
+        .action-list-group .text { font-size: 0.95rem; font-weight: 600; }
+        /* ИЗМЕНЕНО: Сделаем иконки в action-list-group чуть больше для лучшего вида */
+        .action-list-group .icon { width: 1.5rem; height: 1.5rem; }
+
+
+        .copy-button .icon-check { display: none; }
+        .copy-button.copied .text, .copy-button.copied .icon-copy { color: var(--accent-color); }
+        .copy-button.copied .icon-copy { display: none; }
+        .copy-button.copied .icon-check { display: block; }
+        
+        /* Server list styling */
+        .server-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0.9rem 1rem;
+            font-size: 0.95rem;
+            font-weight: 500;
+            position: relative;
+        }
+        .server-item:not(:last-child)::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 1rem;
+            right: 0;
+            height: 1px;
+            background-color: var(--separator-color);
+            transform: scaleY(0.5);
+        }
+        .server-status {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-weight: 600;
+            font-size: 0.85rem;
+            color: var(--green-color);
+        }
+        .server-status::before {
+            content: '';
+            display: block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background-color: var(--green-color);
+            box-shadow: 0 0 5px var(--green-color);
+        }
+        .server-item.expired {
+            color: var(--text-secondary);
+            text-decoration: line-through;
+        }
+
+        /* --- Features Info Box --- */
+        .features-box {
+            background: var(--card-bg);
+            border-radius: 12px;
+        }
+        .feature-item {
+            display: flex;
+            align-items: center;
+            padding: 0.8rem 1rem;
+            position: relative;
+            font-size: 0.95rem;
+            font-weight: 500;
+        }
+        .feature-item[data-modal-target] { cursor: pointer; }
+        .feature-item .feature-icon {
+            width: 28px;
+            height: 28px;
+            margin-right: 1rem;
+            flex-shrink: 0;
+        }
+        .feature-item .chevron {
+            margin-left: auto;
+            color: var(--separator-color);
+            font-size: 1.25rem;
+        }
+        .feature-item:not(:last-child)::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: calc(28px + 1rem); /* Align separator with text */
+            right: 0;
+            height: 1px;
+            background-color: var(--separator-color);
+            transform: scaleY(0.5);
+        }
+		.responsive-img {
+            width: 100%; /* Изображение будет занимать 100% ширины родительского контейнера */
+            height: auto; /* Высота подстроится автоматически для сохранения пропорций */
+            display: block; /* Убирает лишние отступы под изображением */
+        }
+
+
+        /* --- Tab Bar Navigation --- */
+        .tab-bar { position: fixed; bottom: 0; left: 0; right: 0; height: calc(65px + env(safe-area-inset-bottom)); background: rgba(248, 249, 250, 0.85); backdrop-filter: blur(10px); border-top: 1px solid var(--separator-color); display: flex; justify-content: space-around; padding-bottom: env(safe-area-inset-bottom); z-index: 100; }
+        .tab-item { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; border: none; background: transparent; cursor: pointer; color: var(--text-secondary); padding-top: 0.5rem; }
+        .tab-item .icon { width: 1.75rem; height: 1.75rem; margin-bottom: 2px; }
+        .tab-item .label { font-size: 0.65rem; font-weight: 500; }
+        .tab-item.active { color: var(--accent-color); }
+        .app-view { display: none; }
+        .app-view.active { display: block; }
+
+        /* --- Modal Sheet --- */
+        .modal-sheet-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.4); display: flex; justify-content: center; align-items: flex-end; z-index: 1000; opacity: 0; visibility: hidden; transition: opacity 0.3s ease; }
+        .modal-sheet-overlay.active { opacity: 1; visibility: visible; }
+        .modal-sheet { background: var(--bg-color); width: 100%; max-width: 480px; max-height: 90vh; padding: 0.75rem 1rem calc(1.5rem + env(safe-area-inset-bottom)); border-radius: 16px 16px 0 0; transform: translateY(100%); transition: transform 0.3s cubic-bezier(0.32, 0.72, 0, 1); display: flex; flex-direction: column; }
+        .modal-sheet-overlay.active .modal-sheet { transform: translateY(0); }
+        .modal-header { text-align: center; padding-bottom: 0.5rem; position: relative; }
+        .modal-header .drag-handle { width: 36px; height: 5px; background-color: var(--separator-color); border-radius: 2.5px; margin: 0 auto 0.75rem; }
+        .modal-header h3 {
+            margin: 0; font-size: 1.1rem; font-weight: 600;
+            display: flex; align-items: center; justify-content: center; gap: 0.5rem;
+        }
+        .modal-header h3 img { height: 1.5rem; width: 1.5rem; }
+        .modal-body { overflow-y: auto; flex: 1; }
+        .step-panel { display: none; }
+        .step-panel.active { display: block; }
+        
+        .segmented-control { display: flex; background-color: var(--control-bg); border-radius: 9px; padding: 3px; margin: 1rem 0; }
+        .segmented-control button { flex: 1; border: none; background: transparent; padding: 0.5rem; border-radius: 7px; font-weight: 600; font-size: 0.85rem; cursor: pointer; color: var(--text-primary); transition: all 0.2s ease-in-out; display: flex; align-items: center; justify-content: center; gap: 0.5rem; }
+        .segmented-control button.active { background: var(--card-bg); box-shadow: 0 1px 4px rgba(0,0,0,0.1); }
+        .segmented-control .app-icon { height: 1rem; width: 1rem; }
+        .app-content-panel { display: none; }
+        .app-content-panel.active { display: block; }
+
+        .modal-footer { margin-top: 1.5rem; display: flex; justify-content: space-between; align-items: center; }
+        .btn-step { background: transparent; border: none; font-weight: 600; padding: 0.75rem 1rem; border-radius: 12px; cursor: pointer; color: var(--accent-color); font-size: 1rem; }
+        .btn-step.next { background-color: var(--accent-color); color: white; }
+        .btn-step:disabled { color: var(--separator-color); background-color: transparent; }
+
+        /* --- Feature Modal Specifics --- */
+        .feature-description h4 { font-size: 1rem; margin: 1.25rem 0 0.5rem 0; }
+        .feature-description p, .modal-body p { color: var(--text-secondary); line-height: 1.5; margin: 0 0 1rem 0; }
+        .feature-description p:last-of-type { margin-bottom: 0; }
+        .btn-cta {
+            display: flex; align-items: center; justify-content: center; gap: 0.75rem;
+            text-decoration: none; width: 100%; margin-top: 1.5rem; padding: 0.85rem 1rem;
+            background-color: var(--accent-color); color: white;
+            font-weight: 600; font-size: 1rem; border-radius: 12px;
+            transition: background-color 0.2s ease;
+        }
+        .btn-cta svg { width: 1.25rem; height: 1.25rem; }
+        .guide-image {
+            width: 100%;
+            max-width: 300px;
+            border-radius: 12px;
+            border: 1px solid var(--separator-color);
+            margin: 1rem auto;
+            display: block;
+        }
+
+        /* NEW: Styling for server list in YouTube modal */
+        .feature-server-list {
+            margin: 1rem 0;
+            background-color: var(--control-bg);
+            border-radius: 12px;
+            padding: 0.75rem 1rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            align-items: center;
+        }
+        .feature-server-list div {
+            font-size: 1rem;
+            font-weight: 500;
+        }
+        
+        /* --- Modal Alert (for download warning) --- */
+        .modal-alert-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.4); display: flex; justify-content: center; align-items: center; z-index: 2000; opacity: 0; visibility: hidden; transition: opacity 0.3s ease; }
+        .modal-alert-overlay.active { opacity: 1; visibility: visible; }
+        .modal-alert-box { background: var(--card-bg); width: 90%; max-width: 320px; padding: 1.5rem; border-radius: 16px; text-align: center; transform: scale(0.95); transition: transform 0.3s cubic-bezier(0.32, 0.72, 0, 1); }
+        .modal-alert-overlay.active .modal-alert-box { transform: scale(1); }
+        .modal-alert-box h3 { margin: 0.75rem 0 0.5rem 0; font-size: 1.2rem; font-weight: 600; }
+        .modal-alert-box p { margin: 0 0 1.25rem 0; color: var(--text-secondary); font-size: 0.95rem; line-height: 1.4; }
+        .modal-alert-box small { color: var(--text-secondary); font-size: 0.8rem; margin-top: 0.5rem; display: block; }
+        .countdown-bar { width: 100%; height: 6px; background-color: var(--control-bg); border-radius: 3px; overflow: hidden; margin-bottom: 0.75rem; }
+        .countdown-progress { width: 100%; height: 100%; background-color: var(--accent-color); border-radius: 3px; }
+        
+        /* Auto-setup link icon styling */
+        .auto-setup-icon {
+            width: 1.5rem;
+            height: 1.5rem;
+            margin-left: -0.25rem; /* Adjust positioning */
+            margin-right: 0.75rem;
+        }
+    </style>
+</head>
+<body>
+            <div class="app-container">
+			<section id="view-subscription" class="app-view active">
+            <div class="info-card">
+                <div class="card-header">
+                    <span class="project-name">{{ project_name }}</span>
+                    {% if sub_details.sub_status %}<span class="status-badge {{ 'active' if sub_details.sub_status == 'Активна' else 'expired' }}">{{ sub_details.sub_status }}</span>{% endif %}
+                </div>
+                <div class="card-details">
+                    <div class="detail-item">
+                        <div class="detail-emoji">👤</div>
+                        <div class="detail-info"><span class="detail-label">Пользователь</span><span class="detail-value">{{ sub_details.username or '—' }}</span></div>
+                    </div>
+                    <div class="detail-item">
+                        <div class="detail-emoji">⏳</div>
+                        <div class="detail-info"><span class="detail-label">Осталось</span><span class="detail-value">{{ sub_details.time_left_str or '—' }}</span></div>
+                    </div>
+                    <div class="detail-item">
+                        <div class="detail-emoji">🗓️</div>
+                        <div class="detail-info"><span class="detail-label">Действует до</span><span class="detail-value">{{ sub_details.end_date_msk_str or '—' }}</span></div>
+                    </div>
+                    <div class="detail-item">
+                        <div class="detail-emoji">📱</div>
+                        <div class="detail-info"><span class="detail-label">Лимит устройств</span><span class="detail-value">{{ sub_details.limit_ip_display or '—' }}</span></div>
+                    </div>
+                </div>
+            </div>
+
+
+            <h2>Уже есть V2RayTun или Happ?</h2>
+            <div class="list-group action-list-group">
+                <div class="list-item" id="add-subscription-btn">
+                    <div class="icon"><img src="/static/v2.ico" alt="V2RayTun" class="auto-setup-icon"></div>
+                    <div class="icon"><img src="/static/happ.ico" alt="Happ" class="auto-setup-icon"></div>
+                    <span class="text">Добавить подписку</span>
+                </div>
+            </div>
+
+            <h2>Подключение VPN</h2>
+            <div class="list-group action-list-group">
+                <div class="list-item" data-modal-target="connection-guide-modal">
+                     <div class="icon"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAwCAYAAABXAvmHAAAACXBIWXMAAAsTAAALEwEAmpwYAAAKN0lEQVR4nOWaa1BTZxrHn3Oc3e3MTnd2Z7dO7NaqrRcUQeR+0WJtq1Cr1bq94NqbrVbFtnir1LVVsYKAEiAYbgESQkJCABEIt4CACMj9DgLhEhKw3e6n/bBTZ3fmv3NOSAittvvl0J1pZn6TZN4P/P5PnvOE874h+iU9FArFaYPB8KC2thYGg4GnqqrK/lxZWWl/rqio4CkvL+cpKyvjKS0ttZOfnw+VSgWlUgm5XI6UlJQHYrH4hGABqqurH4yOjmJwcBC9vb3o6enh6e7u5unq6uLp7OxER0cHT3t7O09bWxtPa2srT3Nzsz1QSUkJdDodFAoFkpKSvhMswO3bt/H9AA+Tl8uzkJwsxfXrSZBIEpGQkICEhHikpCTz8i0tLfwnpdfrHxYACxLgYdXn5G18v/KO1a+rq+Orr/85AoRWWLBFZ4Fr9iTPBsUENiom4K6YgIdiHJ7ycXjJJ+AjH4evfBx+WePwzzIiIMuIzXIjNqQMg7nQAzrfDfqyC/QFRyeY8Dt4+oweEolE2AB7blrwXMk3cNHNwCVvBq55M9ignYGbdhruWgs8tNPw1FrgpTXDW2OGr8YMP80U/DVT8FGb8BvxCCj2HihmCBQ9BLoyCIoaAHOxHWxYpfABdhdMYXPR13DOnYZzrgUuGgtccy3YkGuGW64ZG9VmeKin4KmegpdqCt4qE3xUJvipTPiTZMQqHT1oF6fIftDlfjDnW8EeKxc2QH19PV7Nm8SmwvtYpzLzOOeYsT5nCq45JmzImYKb0oSNykm4KyfhqZyEl3IS3soJrEgZ/YE0fdUHutQLiugFc+4u2MN6JCYmChtgl3oc/rppOGWbsFZrwbrKv8O58lus11rgorBeE27cdaE1w93wLTwM38JVbcIiTtwmLR4G5U2DtDOguCHQhW4wZ5vAHiwRPsBOpRH+WjPWyCex5sYMnG7ex7ri+3AumsH6zHG4ZI7DNWMMbsUz2Kj/mue3StO8alPWJEg5ZSVz0noRn2kEe6BI+ACvyEfgq57C6owJrFabsEZjgpPGhLW5JjjLjFgvM8Il3QhXrQkbdFNYrJgASUdBF3v4SvPT5/ooKMVo5foI6G8dYE43gH23kP/OEDTADtk9+OSYsDLNiJWyMaxWjGGNYgxOMiPWpo5iXcoI1qeMwEVmxDOZRlD8EOirXtD5rtmx2Qm61A0SD4HEg6ALXaDwNjAn6sHuz0d8fLywAYJTB+CtmMCzyaM8K6UjWCUdxhrpCJykw1grvYd10mE4JQ3hVxG2Wd8JOtfBV5rOtoM+b+el6Uwr6LNW0OkWMGF1YEPyhA8QJO2DZ8YYViQN45mkYTybdA8rk4awSnIPqyVDcJIMYa1kCI9/1Q061/lD6fDWWfEWXpxO3QWdbAbzSS3YN7TCBuD+BQiS9MFDNorlCUNYLhvDCv3XeFb/DVbKjFgVP4DV8QNYHNkDihkAaadBmmnQlb750pd7QBqLde1SFyisCUxoDdi9aojFYmEDbBN3YWPqMJaJB7FMZ8HyGzNYcWMGz+jMWBnXj2UxvWDOtoEyJ+YmTcbEbKXvgk40W9/b18ZBn9wBc8QAdk+O8AFeutYJN+kwll7tw1LFBJapJrFcNYkV3JdVdC9+zclzfZ00MjdpuNcnmkDHm0BhjSCJw5pkGBR6G8yhSrC7soUP8EJMG9wkQ3gqugdPxQ1gafoonuZaKq4fv/uyfa6vz7WD4gatfN4K+rSRrzR93AA60wK6NmDl9F3QkTowH1aAfUWBuLg44QJwd2IvRLXANaEfT0Z248+Xu/HU5S4svdyFJ8538Bcj3yK2StukbeLHbvPVpqP1vDQdrgN9VAs6dAvM+2Vgg+XCBrh16xa2Xm6GS1wvllzqxJKIDjx5sRNLLrRj0UlH8UdJ1ztI14IO3gJ9WMPDvFsKdnumsAFqamqwJaIJzrE9EF1sh0jcjyU37+OxvBnQxS4H6QYQ94nkmkG5FtC5Nqv0bLXpbIt1TW0Bhd8FvW8As78Y7LYMXLt2TdgAgV82Yt2VLiz+ohWLVVN4XGO2ThPZ+FylObjpYps03Jqt2h9UW9/b1tLHQO9Ugtl3E+yLacIGqK6uRuC5BqyN7MQTn7fgD2lGMI7TxLGvE4fnJk3iPdCBar7S9J7B+t5xbX85mLdugN2ahqtXrwobYPPZeqy51I4/ftaEReEO0+Rk0/y+Pt4IujoAutoP+rQB9F4V6N1Kvtp0rB4U22/laB0opAzM6wVgn08VPsCm8DqsvtCGxz6+PXcxcn19sGauRezV5qSrrNJvV4D2V4D+Wg7aV2YlRA96Sw96sxTM3nywW1KEDcBtYAV8VosVZ5vBfHRrfl8/VNomXj4n7iBNb5SAXi8B/aUYzO48sIHJiI2NFS4At5fjd6oWS041gPmwGsS1kHp2mpxpnmsRTvpUI0g9BVKZQScaHKRL7dK0l+Mm6LUiMLu0YJ8TOAC3Zej+aTVEx+vBHDCAZGPzp4lji6Q7rKUZZ6tdPCvOSd8E7SkC7b4BevUGmB25YDdJhQ3A7XW6HauC6JM6MFy1ExymCfc6xNYipd9bG3qoNO0qBO0sAL1SACZYBTZAipiYGIEDHK2EKLQWzNvloFCHaXK4dn5fH6oBxfRZ+cAA2l1klX610EE8H7QjH/SyDsx2JVj/68IG4HaZ3Y5WQHS0Bsw+/aP7mqv0a0UO1XaULrBLU7AOFJQH2q4F82I2WL+kBQhwpAKijwxg3pyVntfXRY9skXnSwXmgIC0vTts0oJc0YLbKwfpIEB0dLXCAw+UQHawCw4n/RF87tohVOm+eNL2YC3pBDdqqBhOYCdYncQECHCqD6EAFGK7aP9HX86W1DtK5vDRtVYGeV4G25IDZLAPrnbBAAd4rB7P7UdK6H0q/lOtQ7TlpCswBPacEbc4G458O1jMeV65cETjAQT1E7+jB7CzAf7rc7fDSQVr869JFOzbp8Eo/O3bp/PtzBCjA+KaC9RAjKipKuADcoYTbB6UQ7S8Fs0OHf1c527H19T9DQ+3YKr0383k7XLVpk8J60585i28WGK8UsO5xCxDgQClEIcVggrR4oFllx9bX/3h5px0KVPLVdo8KskP+cpCf3PpFlzCLVwYYTynYjQsSoASiN4vA/A99TZuy+fawS/tmgXwzQT5ZIO8MXpw8ZTyMhzVAZGSkcAG4My2394sher0QDCf+Y9IB8llxTjrrodLkwIIFCDxSCtHOXDABmSA/Gxkg3wyQD4cM5D2LV7oVT460H4XxSMLvA8TCB+jr6+PPf7lz3qamJjQ2NuLOnTtoaGgAdwTF7Z9y+0fcDgZ3D83dBDkehNsOvx91ShkpZADuj/0iAuzbF4KgoO3zCA7ejpCQkJ83QEFBwQOhP4GIiAjhfmoQGxt7UqfTPSgsLIRGo+FRq9U8OTk5/I82srOzeZGsrCyejIwMnvT0dJ60tDSkpqZyP+xAcnIypFIpfzrPnY1FRUV9FxYWdlywAP+Pj/8CKHOFx0Hm6poAAAAASUVORK5CYII=" alt="mobile-phone class="responsive-img"></div>
+                     <span class="text">Установка на Телефон</span>
+                </div>
+                <div class="list-item" data-modal-target="pc-guide-modal">
+                    <div class="icon"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAwCAYAAABXAvmHAAAACXBIWXMAAAsTAAALEwEAmpwYAAAA40lEQVR4nO3YMQ6CMBiG4W56MDroDWCBBBy5AYbOVAeP4eRk9DwaNOmmONLUVGUiCok2tOZ7kz90IOF/SFggBCGEEPqnPD+een58pEGibBrvsdNs0gdg3fK0QQTJoRPQ3CxYbdXQ114ACABqAD4GAANAAUABqAEQALDhlxYAMHuGAsAAUAAEPwBUW6kua6luO2nkLEwD9IP09boxcxamAfot6QdVe2nkLL4FOPtfKJpz5dKQFiDj56GXinpOmPGyBQgzvnQIwNuAPB8/EcVp6AWjt6N3KxZpuhp1fswIIYQQcaA7v7xUSN+EZogAAAAASUVORK5CYII=" alt="laptop--v3 class="responsive-img"></div>
+                    <span class="text">Установка на ПК</span>
+                </div>
+
+                <!-- NEW: TV connect entry -->
+                <div class="list-item" data-modal-target="tv-send-modal">
+                    <div class="icon"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAwCAYAAABXAvmHAAAACXBIWXMAAAsTAAALEwEAmpwYAAAFPUlEQVR4nO2YW1NaVxiG/U1pPIByEBA5CgiKyEEQBATPhzSdaS6Ty6ZN1XgW8RSxaRLzj5Jepr/h7Xz7sFjI2hu3cTrtDGvmvX8e5v349lo9Pd3TPd3TPd3zGGf78NK/dXjx1/bxBXaOL+WcXOLtyZWc2jvsqjm9lrJHqTek7NdvsH8m5+DsDxycyzk8f4/DC8qfOKJcUj7gmHJF+Sjl5B3lk5Ta9S3LaeNzS2rXt19rN7feNoGto/Ov20cXkNIicaUpIQmcNh5F4uSqKdBJ4rTx+Uu7wOE5to7Osbjx03fkORbWn6O69iOqa89QWX2G+ZVNzK9soLy8gfLSOkpLaygurqG4sIq5hRXMVVdQqCwjX1lCfn4Js+VF5MoLyJUWkC1WkS1WMDNXQaYwj0yhzCQeTYCAGfQqB03AyxsoEfQiB03AmtBVDnqeQafzJaRmKUU9gTOQhFFoAq6sbnLQ6xz0Kge9LEMT8PyiDF1qQtOvzKDzrdDJ3Byms5SCtsDvksCZPrRUDQVaqsYmV40m9FwH6GwbdBlpBl1EKqdCFzA9U0BiJo+pzCym0rM6AgdnIIm70FVd6M59ntXpc5qDTupAx9M5TKaymExm2VALBOogCb0+i6C1+6wFXUKaq0ZSqQYBJzIqdA7xlAo9gwnKdAaxRJr9M2kKaA+huM95UZ91hlALOn4XenoGMQU6OkVJYTye1BZ4s08C9bYhnHvAEDarURL2OcFVI07AqWzzV2bQKYwr0JHJaSnhiQRqyo4QCrw5qCvVUKD5akjQSjVKzWqIhrBTnyXoJAedyCCqQseb0OEJGToUm0IoFsdYNK4suU8igVOQhLE+l7k+F7lq8NA5bghb+xxl0EkOOsGgCZgSHJ9EMDKBQGSCbeo2gd8kgVNDS+XeQ6jR50gHaAIORGLwh2Pwh6LwhcbZN1O7wJ4sYGSp6A9h5z6HpGoo0PQrq9AEHI7BR9Bj4/BSghF4gmHlm+mjSKAGkjCyVLT6LIIOC6CDutARGToQxmgghFF/CG7fGPvw0xCoGVoq4iEU9zkk6LNfgo62QHsE0CO+IEa8Qbg8Afb12ibwqyJgZKnw0J363AIt9TnaUg0JmoD9YzK0l6ADErRz1A/nqA8Ot09HYPcEJGFkqdyrz3eGkIceFUC7BNDDI14Mj3hgd3nke8TVBw2B3RNDS+X+fVagAxy0j6CDHDQB++GQoL0c9ChsToobVseIJEDRFDCyVGToCQ7aWJ9dKrS7CU2/MoN2yNCWYYoLQ3Ynu821Cbx+eywJGFkqfJ99rBpNaLcA2ulpVsPhblZDhiZgFdoFi12GHrQ5MGh1wGwdZldSoQDFyFLpNISd+mx33g/aZLHDNGTHwJCN3as1BYwsFeND2NpnK1eNIZsKPQyzRYW2YWDQhv5BK/rNFvSZLexxQFPAyFLp1GcRtEUAbdaDNlnQaxpC78AgnvabFYH32gJGhtB57yEUV8PMVWOAgBn0UAv0D5Q+E570DrAnGk0BI0tl+AFDaLoLbbZK1ZCgBzjoPhOD5qO+M2kKPHgItfrMoG0ctIWDHsTTDtB3BSiaAkaWivUBfWbQ/U3oJx2gWwTONAR+2Tn+qkq0R15ycuRvJvXrVb4IyZch9V5NUd+ZKNtHFPXZ8tLws+U+92x5QE+X9Zv2p8XXO0deXQkmIH8zMQlOgK6kTEJ5Z1Jf/JjEncfjHSbASQgfjxuSwF795stBveHpeewzlSnASHr+a2ftxSsYyb8P+POrv41CPjwvvz2+wIuX3/7XAt3TPd3TPd3TIzj/AP63ANDB7qeaAAAAAElFTkSuQmCC" alt="tv"></div>
+                    <span class="text">Подключить на TV</span>
+                </div>
+
+                <!-- НОВЫЙ БЛОК: Кнопка "Поделиться подпиской" -->
+                <div class="list-item" id="share-subscription-btn">
+                    <div class="icon"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAwCAYAAABXAvmHAAAACXBIWXMAAAsTAAALEwEAmpwYAAAER0lEQVR4nO1ZzW8TRxRfpYVDjy09UThBu2t6Qy0BUuCfqFrRC0LqpYeqt6JccoNKCAkpQQmKoPRYUGkVmHFCZINoGwklfMWJEkLsJHZwjGMH52Oevf56aMZxEn9lZ+y1A5J/0pMsrz37+719782bt5rWRBNN1I6b+IHuhKMGgXaDwF86YeM6hSWdsKQw8RnG+DX+G52yVq0DW7SdxqF+2GcQ9ptBYd6ggCqmEwgYhF04QNlnDSd+gK58ahC4qlNmqhIvEUKZqVPo/rxvZU9DyH9B4LROIFor8RIjENEpfF834odHcJdBodd24rQktHr4vewl34cf6RRovckbmyIIv6c95EdwVyPJGxsi2KDjJu6uWUAjwsaomODQXRN5B4Ufdoq8kTcC31VFXh9c/sSgsLjTAnQC0apKLK/z9STW5orjpckkTixncCGetXoKV5TI893Rjk2q2A45Ac8+SmD/QhpTWdyAb217AZyLow/2K3hftAe2Ef9m3dt+toX1FtwNpiVygV2QY9+BLaJPqZO3y+HiRFJmzXneNFryF11lDcRPrHs7AKWss9kshiJLODnjL/j+zKOE1NqOfva1RPhAey3eTlfw9ioDnPD5cfSlD9cgvikKEVsH41L30SmckxFwW5b4KXfO26/KeDuPZCqFc8HX+HRyGsemZxASZsF1P7OoQFsFELhlHUL84LHNIl9KeDsfLuGlGD6f8gny4945TJjJkt8NLEgk8KaNygiIVvL21ekUhhMWGYmIKyJc5gRxbhMzfvEkyuHyC6kEztuitYAK9T8Utya+NVzy9mJ2HlPpdMX//DhsygsgLFG1gPZREz2xTNmwKQ6XvHkDQcxkthfe5orbLMDitHV4IJcDvd4UjsUyJeGSt9lgSAjbDgtWLURVIWSRxMV2b7yUfCC0iDJwhZQSWC6JVcoot3NDhTH/KhxBWXRNKSWwXBlV3cja7q3ik3Xy7jEfXhuaQtMi7vP4aUQhgXMb2a/WIURZq+JjxT+f+YWAW89m8R/3/9j70INRKK35xTjljqvt+JR9JdnMMb/Kwr/8tygE3Bj2CQHcOt0e9K5VfhJRUy2BdcrmpKd5vHVVWfzIwBo+nvSK8OHkb7iG8bjzDR4ZjONQJFNWwMOwagKz81o9DzR/PAng9X89+LtrGI85YwWtBy+5xeiZTsmTJyxx8A7bq6mATwRUBJx+8Aa77o9iq3O57PUOT7LgXPDzY6UE7tRU4eiPfWz3oZ73/UHIonc1K8LLkPI+RKqem/JZpZ0CqjGHE76tivyGCAI9OyigS7Pl5QWFvxtOnsDdk/fxQ/uGuwRIAwXcsW24WzTk7W5E2Jy0y/PlwGeVdRk5EgjXnLBKc1MCV/gGUztxxtfo5GVbazT47sjbDtXeiVvuP+y88g5bF3RgCx868bkN79n5wYOf7HIv8JgpTnkEnvNrvCUWXeW78Jq1iSa09x9vAV7LaYWk/U+hAAAAAElFTkSuQmCC" alt="telegram-app--v1 class="responsive-img"></div>
+                    <span class="text">Поделиться подпиской</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- View: Servers -->
+        <section id="view-servers" class="app-view">
+            {% if servers_with_config %}
+                <h2>Доступные серверы</h2>
+                <div class="list-group">
+                    {% for server in servers_with_config %}
+                        {% if '(Истекла)' in server %}
+                            <div class="server-item expired">
+                                <span>{{ server.replace(' (Истекла)', '') }}</span>
+                            </div>
+                        {% else %}
+                            <div class="server-item">
+                                <span>{{ server }}</span>
+                                <span class="server-status">ON</span>
+                            </div>
+                        {% endif %}
+                    {% endfor %}
+                </div>
+            {% endif %}
+
+            <h2>Дополнительные возможности</h2>
+            <div class="features-box">
+                <div class="feature-item" data-modal-target="youtube-info-modal">
+                    <img src="https://img.icons8.com/color/48/youtube-play.png" alt="youtube-play" class="feature-icon"/>
+                    <span>YouTube без рекламы</span>
+                    <span class="chevron">&rsaquo;</span>
+                </div>
+                <div class="feature-item" data-modal-target="chatgpt-info-modal">
+                    <img src="https://img.icons8.com/ios/50/chatgpt.png" alt="chatgpt" class="feature-icon"/>
+                    <span>ChatGPT - Доступен</span>
+                    <span class="chevron">&rsaquo;</span>
+                </div>
+                <div class="feature-item" data-modal-target="gemini-info-modal">
+                    <img src="https://img.icons8.com/skeuomorphism/64/gemini-ai.png" alt="gemini-ai" class="feature-icon"/>
+                    <span>Gemini AI - Доступен</span>
+                    <span class="chevron">&rsaquo;</span>
+                </div>
+            </div>
+
+        </section>
+        
+        <!-- View: Help -->
+        <section id="view-help" class="app-view">
+            <h2>Ручная настройка</h2>
+            <div class="list-group">
+                <a href="#" id="copy-btn" onclick="event.preventDefault(); copyToClipboard('{{ link }}', this)" class="list-item copy-button">
+                 <span class="text">🔗Универсальная ссылка</span>
+                 </a>
+                {% if raw_vless_link %}
+                <a href="#" id="copy-raw-btn" onclick="event.preventDefault(); copyToClipboard('{{ raw_vless_link }}', this)" class="list-item copy-button">
+                <span class="text">🔗Ключ VLESS (для роутера)</span>
+                </a>
+                {% endif %}
+            </div>
+            
+            <h2>Обратная связь</h2>
+            <div class="list-group">
+                <a href="{{ support_link }}" target="_blank" class="list-item">
+                    <span class="text">💬Связаться с поддержкой</span>
+                </a>
+            </div>
+        </section>
+    </div>
+
+    <!-- Tab Bar -->
+    <nav class="tab-bar">
+        <button class="tab-item active" data-target="view-subscription"><svg class="icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" /></svg><span class="label">Подписка</span></button>
+        <button class="tab-item" data-target="view-servers"><svg class="icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 21a9.004 9.004 0 008.716-6.747M12 21a9.004 9.004 0 01-8.716-6.747M12 21c2.485 0 4.5-4.03 4.5-9S14.485 3 12 3m0 18c-2.485 0-4.5-4.03-4.5-9S9.515 3 12 3m0 0a8.997 8.997 0 017.843 4.582M12 3a8.997 8.997 0 00-7.843 4.582m15.686 0A11.953 11.953 0 0112 10.5c-2.998 0-5.74-1.1-7.843-2.918m15.686 0A8.959 8.959 0 0121 12c0 .778-.099 1.533-.284 2.253m0 0A17.919 17.919 0 0112 16.5c-3.162 0-6.133-.815-8.716-2.247m0 0A9.015 9.015 0 013 12c0-1.605.42-3.113 1.157-4.418" /></svg><span class="label">Мои Серверы</span></button>
+        <button class="tab-item" data-target="view-help"><svg class="icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M9.879 7.519c1.171-1.025 3.071-1.025 4.242 0 1.172 1.025 1.172 2.687 0 3.712-.203.179-.43.326-.67.442-.745.361-1.45.999-1.45 1.827v.75M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9 5.25h.008v.008H12v-.008z" /></svg><span class="label">Помощь</span></button>
+    </nav>
+
+    <!-- Modal Sheet: Connection Guide -->
+    <div class="modal-sheet-overlay" id="connection-guide-modal">
+        <div class="modal-sheet">
+            <div class="modal-header"><div class="drag-handle"></div><h3>Быстрое подключение</h3></div>
+            <div class="modal-body">
+                <div class="step-panel active" id="step-1">
+                    <h2>Шаг 1: Скачайте приложение</h2>
+                    <div class="segmented-control">
+                        <button class="active" data-app="happ"><img src="/static/happ.ico" alt="Happ" class="app-icon">Happ</button>
+                        <button data-app="v2raytun"><img src="/static/v2.ico" alt="V2RayTun" class="app-icon">V2RayTun</button>
+                    </div>
+                    <div class="app-content-panel active" data-app-content="happ">
+                        <div class="list-group">
+                            <a href="{{ link_ios }}" target="_blank" class="list-item"><div class="icon"><img src="/static/app.png" style="width:1.5rem"></div><span class="text">Happ (🇷🇺 RU) iPhone/Mac</span></a>
+                            <a href="{{ link_ios_global }}" target="_blank" class="list-item"><div class="icon"><img src="/static/app.png" style="width:1.5rem"></div><span class="text">Happ (🇪🇺 EN) iPhone/Mac</span></a>
+                            <a href="{{ link_android }}" target="_blank" class="list-item"><div class="icon"><img src="/static/play.png" style="width:1.5rem"></div><span class="text">Happ для Android</span></a>
+                            <a href="{{ link_android_apk }}" target="_blank" class="list-item"><div class="icon"><img src="/static/github.png" style="width:1.5rem"></div><span class="text">Happ (APK) для Android</span></a>
+                            <a href="{{ link_windows }}" target="_blank" class="list-item"><div class="icon"><img src="/static/windows.png" style="width:1.5rem"></div><span class="text">Happ для Windows</span></a>
+                        </div>
+                    </div>
+                    <div class="app-content-panel" data-app-content="v2raytun">
+                        <div class="list-group">
+                            <a href="{{ link_v2raytun_ios }}" target="_blank" class="list-item"><div class="icon"><img src="/static/app.png" style="width:1.5rem"></div><span class="text">V2RayTun для iPhone/Mac</span></a>
+                            <a href="{{ link_v2raytun_android }}" target="_blank" class="list-item"><div class="icon"><img src="/static/play.png" style="width:1.5rem"></div><span class="text">V2RayTun для Android</span></a>
+                            <a href="{{ link_v2raytun_windows }}" target="_blank" class="list-item"><div class="icon"><img src="/static/windows.png" style="width:1.5rem"></div><span class="text">V2RayTun для Windows</span></a>
+                        </div>
+                    </div>
+                </div>
+                <div class="step-panel" id="step-2">
+                    <h2>Шаг 2: Добавьте подписку</h2>
+                    <div class="list-group">
+                         <a href="{{ auto_add_link }}" target="_blank" class="list-item">
+                            <div class="icon">
+                                <img src="/static/happ.ico" alt="Happ" class="auto-setup-icon">
+                            </div>
+                            <span class="text">Авто-настройка Happ</span>
+                        </a>
+                         <a href="{{ v2raytun_auto_add_link }}" target="_blank" class="list-item">
+                            <div class="icon">
+                                <img src="/static/v2.ico" alt="V2RayTun" class="auto-setup-icon">
+                            </div>
+                            <span class="text">Авто-настройка V2RayTun</span>
+                        </a>
+                    </div>
+                    <h2 style="text-align:center; text-transform:none; margin-top:2rem;">Или вручную</h2>
+                    <div style="background:var(--card-bg); border-radius:12px; padding:1rem; text-align:center;">
+                        <img src="{{ qr_code_data }}" alt="QR-код" style="width:100%; max-width:200px; border-radius:8px;">
+                        <p style="font-size:0.85rem; color:var(--text-secondary); margin:0.5rem 0 0 0;">Отсканируйте QR-код в приложении.</p>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn-step prev" id="prev-step-btn" disabled>Назад</button>
+                    <button class="btn-step next" id="next-step-btn">Далее</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- NEW: Modal Sheet for PC Guide -->
+    <div class="modal-sheet-overlay" id="pc-guide-modal">
+        <div class="modal-sheet">
+            <div class="modal-header"><div class="drag-handle"></div><h3>Установка на ПК</h3></div>
+            <div class="modal-body">
+                <div class="step-panel active">
+                    <h2>Шаг 1: Установите приложение</h2>
+                    <p>Откройте нашего бота на вашем компьютере в Telegram и установите приложение, подходящее для вашей операционной системы.</p>
+                    <img src="/static/pct.png" alt="Инструкция по установке на ПК" class="guide-image">
+                    <div class="list-group">
+                        <a href="{{ link_windows }}" target="_blank" class="list-item"><div class="icon"><img src="/static/windows.png" style="width:1.5rem"></div><span class="text">Happ для Windows</span></a>
+                        <a href="{{ link_ios }}" target="_blank" class="list-item"><div class="icon"><img src="/static/app.png" style="width:1.5rem"></div><span class="text">Happ (RU) для macOS</span></a>
+                        <a href="{{ link_ios_global }}" target="_blank" class="list-item"><div class="icon"><img src="/static/app.png" style="width:1.5rem"></div><span class="text">Happ (EN) для macOS</span></a>
+                    </div>
+                </div>
+                <div class="step-panel">
+                    <h2>Шаг 2: Добавьте подписку</h2>
+                    <p>Вернитесь в Telegram на компьютере и нажмите на кнопку "Авто-настройка", чтобы автоматически добавить вашу подписку в приложение.</p>
+                    <div class="list-group">
+                        <a href="{{ auto_add_link }}" target="_blank" class="list-item">
+                            <div class="icon">
+                                <img src="/static/happ.ico" alt="Happ" class="auto-setup-icon">
+                            </div>
+                            <span class="text">Авто-настройка Happ</span>
+                        </a>
+                    </div>
+                    <p style="margin-top: 1.5rem;">Если автоматическая настройка не сработала, перейдите в раздел "Помощь" и скопируйте "Универсальную ссылку" для ручной вставки в приложение.</p>
+                </div>
+                <div class="step-panel">
+                    <h2>Шаг 3: Готово!</h2>
+                    <p>Ваша подписка успешно добавлена на компьютере. Теперь просто нажмите кнопку подключения в приложении Happ, чтобы начать.</p>
+                    <img src="/static/pchapp.png" alt="Приложение Happ на компьютере" class="guide-image">
+                </div>
+                <div class="modal-footer">
+                    <button class="btn-step prev" id="pc-prev-step-btn" disabled>Назад</button>
+                    <button class="btn-step next" id="pc-next-step-btn">Далее</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Sheet for TV Guide -->
+    <div class="modal-sheet-overlay" id="tv-guide-modal">
+        <div class="modal-sheet">
+            <div class="modal-header"><div class="drag-handle"></div><h3>Установка на TV</h3></div>
+            <div class="modal-body">
+                <div class="step-panel active">
+                    <h2>Шаг 1: Установите приложение</h2>
+                    <p>Приложение Happ на Android TV не отличается от мобильного приложения и устанавливается с помощью APK или через Google Play.</p>
+                    <div class="list-group">
+                        <a href="https://www.happ.su/main/ru" target="_blank" class="list-item">
+                             <div class="icon">ℹ️</div>
+                            <span class="text">Подробнее на сайте Happ</span>
+                        </a>
+                    </div>
+                </div>
+                <div class="step-panel">
+                    <h2>Шаг 2: Добавьте подписку</h2>
+                    <p>При первом запуске приложение на TV предложит добавить подписку через QR-код.</p>
+                    <img src="/static/tvh.jpg" alt="Экран TV с QR-кодом для сканирования" class="guide-image">
+                    <p style="margin-top: 1.5rem;">В мобильном приложении Happ нажмите на меню (три точки), выберите "QR-код" и отсканируйте код с экрана телевизора.</p>
+                    <img src="/static/h.jpg" alt="Меню в мобильном приложении для сканирования QR-кода" class="guide-image">
+                    <p style="margin-top: 1rem;">Телефон передаст подписку на телевизор по локальной сети. Если это не удастся, приложение предложит отправить ее через интернет.</p>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn-step prev" id="tv-prev-step-btn" disabled>Назад</button>
+                    <button class="btn-step next" id="tv-next-step-btn">Далее</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- NEW: Modal Sheet for TV Send via UID -->
+    <div class="modal-sheet-overlay" id="tv-send-modal">
+        <div class="modal-sheet">
+            <div class="modal-header"><div class="drag-handle"></div><h3>Отправить подписку на TV</h3></div>
+            <div class="modal-body">
+                <div class="step-panel active">
+                    <h2>Введите UID ТВ для подключения</h2>
+					<img src="/static/tv.png" alt="Инструкция по установке на ПК" class="guide-image">
+                    <p>Скачайте и откройте Happ на телевизоре, затем выберите «Веб‑импорт». На экране появится 5‑значный код (UID).</p>
+                    <div class="list-group" style="padding:1rem;">
+                        <label for="tv-uid-input" class="detail-label">UID телевизора</label>
+                        <input id="tv-uid-input" type="text" maxlength="5" pattern="[A-Za-z0-9]{5}" placeholder="например: QWET5" style="width:100%; padding:0.75rem; border-radius:8px; border:1px solid var(--separator-color); font-weight:600;">
+                        <button id="tv-send-btn" class="btn-cta" style="margin-top:1rem;">Отправить подписку</button>
+                        <small id="tv-send-status" style="display:block; margin-top:0.75rem; color:var(--text-secondary);"></small>
+                    </div>
+                    <p style="margin-top: 1rem;">Мы отправим текущую подписку в формате Base64 на сервер Happ.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- ИЗМЕНЕНО: Модальное окно оплаты удалено -->
+
+    <!-- NEW: Modal Sheet for YouTube Info -->
+    <div class="modal-sheet-overlay" id="youtube-info-modal">
+        <div class="modal-sheet">
+            <div class="modal-header">
+                <div class="drag-handle"></div>
+                <h3><img src="https://img.icons8.com/color/48/youtube-play.png" alt="youtube-play"/> YouTube без рекламы</h3>
+            </div>
+            <div class="modal-body">
+                <div class="feature-description">
+                    <p style="text-align: center; font-size: 1.1rem; color: var(--text-primary); font-weight: 500;">Смотрите видео без перерывов!</p>
+                    <p>Для блокировки рекламы на YouTube просто подключитесь к одному из серверов в этих странах:</p>
+                    <div class="feature-server-list">
+                        <div>🇩🇪 Германия</div>
+                        <div>🇫🇮 Финляндия</div>
+                    </div>
+                    <p>Выбор сервера доступен в вашем приложении.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- NEW: Modal Sheet for ChatGPT Info -->
+    <div class="modal-sheet-overlay" id="chatgpt-info-modal">
+        <div class="modal-sheet">
+            <div class="modal-header">
+                <div class="drag-handle"></div>
+                <h3><img src="https://img.icons8.com/ios/50/chatgpt.png" alt="chatgpt"/> ChatGPT</h3>
+            </div>
+            <div class="modal-body">
+                <div class="feature-description">
+                     <p>ChatGPT — ваш универсальный помощник для любых задач, связанных с текстом и информацией.</p>
+                    <h4>📝 Тексты и Идеи</h4>
+                    <p>Создавайте посты для соцсетей, пишите электронные письма, придумывайте сценарии или просто ищите вдохновение для новых проектов.</p>
+                    <h4>🧠 Знания и Ответы</h4>
+                    <p>Получайте быстрые и точные ответы на сложные вопросы, суммируйте длинные статьи или разбирайтесь в новых темах.</p>
+                </div>
+                <a href="https://chat.openai.com/" target="_blank" class="btn-cta">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25" /></svg>
+                    <span>Перейти в ChatGPT</span>
+                </a>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Modal Sheet for Gemini Info -->
+    <div class="modal-sheet-overlay" id="gemini-info-modal">
+        <div class="modal-sheet">
+            <div class="modal-header">
+                <div class="drag-handle"></div>
+                <h3><img src="https://img.icons8.com/skeuomorphism/64/gemini-ai.png" alt="gemini-ai"/> Gemini AI</h3>
+            </div>
+            <div class="modal-body">
+                <div class="feature-description">
+                    <p>Gemini — это мощная нейросеть от Google, которая поможет вам в решении творческих и технических задач.</p>
+                    <h4>💻 Для программирования</h4>
+                    <p>Генерируйте код, отлаживайте ошибки, переводите код между языками и получайте подробные объяснения сложных алгоритмов.</p>
+                    <h4>🎨 Для создания изображений</h4>
+                    <p>Создавайте уникальные и качественные изображения по простому текстовому описанию. Идеально для презентаций, соцсетей или воплощения ваших идей.</p>
+                </div>
+                <a href="https://aistudio.google.com/prompts/new_chat" target="_blank" class="btn-cta">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25" /></svg>
+                    <span>Перейти в Gemini</span>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Download Warning -->
+    <div class="modal-alert-overlay" id="download-warning-modal">
+        <div class="modal-alert-box">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" style="width: 3rem; height: 3rem; color: var(--accent-color);">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9-3.75h.008v.008H12V8.25z" />
+            </svg>
+            <h3>Почти готово!</h3>
+            <p>После установки приложения <strong style="color: #FF3B30;">обязательно выполните Шаг 2</strong>, чтобы добавить подписку.</p>
+            <div class="countdown-bar">
+                <div class="countdown-progress"></div>
+            </div>
+            <small>Перенаправление в магазин через <span id="countdown-timer">4</span> сек...</small>
+        </div>
+    </div>
+
+    <script>
+    function copyToClipboard(text, buttonElement) {
+        if (buttonElement.classList.contains('copied')) return;
+
+        const fallbackExecCommand = (t) => {
+            try {
+                const ta = document.createElement('textarea');
+                ta.value = t;
+                ta.setAttribute('readonly', '');
+                ta.style.position = 'fixed';
+                ta.style.top = '-1000px';
+                document.body.appendChild(ta);
+                ta.focus();
+                ta.select();
+                ta.setSelectionRange(0, ta.value.length);
+                const ok = document.execCommand && document.execCommand('copy');
+                document.body.removeChild(ta);
+                return !!ok;
+            } catch (_) { return false; }
+        };
+
+        const markCopied = (ok) => {
+            if (ok) {
+                buttonElement.classList.add('copied');
+                try { window.Telegram?.WebApp?.HapticFeedback?.notificationOccurred('success'); } catch (_) {}
+                setTimeout(() => buttonElement.classList.remove('copied'), 2000);
+            } else {
+                alert('Скопируйте вручную:\n' + text);
+            }
+        };
+
+        if (navigator.clipboard && window.isSecureContext) {
+            navigator.clipboard.writeText(text)
+                .then(() => markCopied(true))
+                .catch(() => markCopied(fallbackExecCommand(text)));
+        } else {
+            markCopied(fallbackExecCommand(text));
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        // --- TELEGRAM WEB APP INIT ---
+        try {
+            const tg = window.Telegram.WebApp;
+            tg.ready();
+            tg.expand();
+            tg.setHeaderColor('#F2F2F7');
+            tg.setBackgroundColor('#F2F2F7');
+        } catch (e) { console.error("TWA script failed.", e); }
+
+        // --- TAB BAR LOGIC ---
+        const tabItems = document.querySelectorAll('.tab-item');
+        const appViews = document.querySelectorAll('.app-view');
+        tabItems.forEach(item => {
+            item.addEventListener('click', () => {
+                const targetViewId = item.dataset.target;
+                tabItems.forEach(i => i.classList.remove('active'));
+                appViews.forEach(v => v.classList.remove('active'));
+                item.classList.add('active');
+                document.getElementById(targetViewId).classList.add('active');
+                window.scrollTo(0, 0);
+            });
+        });
+
+        // --- MODAL SHEET LOGIC ---
+        const openModalButtons = document.querySelectorAll('[data-modal-target]');
+        const openModal = (modal) => modal?.classList.add('active');
+        const closeModal = (modal) => modal?.classList.remove('active');
+        openModalButtons.forEach(btn => {
+            const modal = document.getElementById(btn.dataset.modalTarget);
+            btn.addEventListener('click', () => openModal(modal));
+            modal?.addEventListener('click', e => (e.target === modal) && closeModal(modal));
+        });
+
+        // --- GENERIC WIZARD FUNCTION ---
+        function initializeWizard(modalId, nextBtnId, prevBtnId, openTriggerSelector) {
+            const modal = document.getElementById(modalId);
+            if (!modal) return;
+
+            const stepPanels = modal.querySelectorAll('.step-panel');
+            const nextBtn = document.getElementById(nextBtnId);
+            const prevBtn = document.getElementById(prevBtnId);
+            let currentStep = 1;
+
+            const goToStep = (step) => {
+                currentStep = step;
+                stepPanels.forEach((p, index) => p.classList.toggle('active', (index + 1) === currentStep));
+                prevBtn.disabled = currentStep === 1;
+                nextBtn.textContent = (currentStep === stepPanels.length) ? 'Готово' : 'Далее';
+            };
+
+            nextBtn.addEventListener('click', () => (currentStep < stepPanels.length) ? goToStep(currentStep + 1) : closeModal(modal));
+            prevBtn.addEventListener('click', () => (currentStep > 1) ? goToStep(currentStep - 1) : null);
+            
+            const openTrigger = document.querySelector(openTriggerSelector);
+            if (openTrigger) {
+                openTrigger.addEventListener('click', () => goToStep(1));
+            }
+            return goToStep;
+        }
+
+        // --- INITIALIZE ALL WIZARDS ---
+        const goToConnectionStep = initializeWizard('connection-guide-modal', 'next-step-btn', 'prev-step-btn', '[data-modal-target="connection-guide-modal"]');
+        initializeWizard('tv-guide-modal', 'tv-next-step-btn', 'tv-prev-step-btn', '[data-modal-target="tv-guide-modal"]');
+        initializeWizard('pc-guide-modal', 'pc-next-step-btn', 'pc-prev-step-btn', '[data-modal-target="pc-guide-modal"]');
+        
+        // --- "ADD SUBSCRIPTION" BUTTON LOGIC ---
+        const addSubBtn = document.getElementById('add-subscription-btn');
+        const connectionModal = document.getElementById('connection-guide-modal');
+        if (addSubBtn && connectionModal && typeof goToConnectionStep === 'function') {
+            addSubBtn.addEventListener('click', () => {
+                goToConnectionStep(2); // Go directly to Step 2
+                connectionModal.classList.add('active');
+            });
+        }
+        
+        // --- НОВЫЙ БЛОК: Логика кнопки "Поделиться" ---
+        const shareBtn = document.getElementById('share-subscription-btn');
+        if (shareBtn) {
+            shareBtn.addEventListener('click', () => {
+                const universalLink = '{{ link }}';
+                const shareText = `Привет! 👋\n\nДелюсь с тобой своей подпиской на быстрый и стабильный VPN. \n\nЧтобы подключиться, просто следуй инструкциям по этой ссылке:`;
+                
+                const url = `https://t.me/share/url?url=${encodeURIComponent(universalLink)}&text=${encodeURIComponent(shareText)}`;
+
+                try {
+                    window.Telegram.WebApp.openTelegramLink(url);
+                } catch (e) {
+                    // Fallback for browsers outside Telegram
+                    window.open(url, '_blank');
+                    console.error("Failed to use TWA API, opening in new tab.", e);
+                }
+            });
+        }
+
+        // --- TV SEND VIA UID ---
+        const tvSendModal = document.getElementById('tv-send-modal');
+        const tvSendBtn = document.getElementById('tv-send-btn');
+        const tvUidInput = document.getElementById('tv-uid-input');
+        const tvSendStatus = document.getElementById('tv-send-status');
+        if (tvSendModal && tvSendBtn && tvUidInput && tvSendStatus) {
+            tvSendBtn.addEventListener('click', async () => {
+                const uid = (tvUidInput.value || '').trim();
+                if (!/^[A-Za-z0-9]{5}$/.test(uid)) {
+                    tvSendStatus.textContent = 'Введите корректный 5-значный UID (латиница/цифры)';
+                    tvSendStatus.style.color = '#D92D20';
+                    return;
+                }
+                tvSendStatus.textContent = 'Отправляем...';
+                tvSendStatus.style.color = '';
+                try {
+                    const payload = { data: '{{ subscription_base64 }}' };
+                    const resp = await fetch(`/sendtv/${encodeURIComponent(uid)}`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+                    const json = await resp.json();
+                    if (json.ok) {
+                        tvSendStatus.textContent = 'Готово! Подписка отправлена на TV.';
+                        tvSendStatus.style.color = '#34C759';
+                    } else {
+                        tvSendStatus.textContent = 'Ошибка отправки. Попробуйте позже.';
+                        tvSendStatus.style.color = '#D92D20';
+                    }
+                } catch (e) {
+                    tvSendStatus.textContent = 'Ошибка отправки. Попробуйте позже.';
+                    tvSendStatus.style.color = '#D92D20';
+                }
+            });
+        }
+
+
+        // --- Connection Guide Specific Logic (Segmented Control) ---
+        const guideModal = document.getElementById('connection-guide-modal');
+        if (guideModal) {
+            const appToggleButtons = guideModal.querySelectorAll('.segmented-control button');
+            const appContentPanels = guideModal.querySelectorAll('.app-content-panel');
+            appToggleButtons.forEach(button => {
+                button.addEventListener('click', () => {
+                    appToggleButtons.forEach(btn => btn.classList.remove('active'));
+                    button.classList.add('active');
+                    appContentPanels.forEach(panel => panel.classList.toggle('active', panel.dataset.appContent === button.dataset.app));
+                });
+            });
+        }
+        
+        // --- DOWNLOAD WARNING MODAL LOGIC (MODIFIED) ---
+        const allDownloadLinks = document.querySelectorAll('.modal-body .list-group a[target="_blank"]');
+        const warningModal = document.getElementById('download-warning-modal');
+        if (warningModal) {
+            const countdownTimerEl = document.getElementById('countdown-timer');
+            const countdownProgressBar = warningModal.querySelector('.countdown-progress');
+            let countdownInterval;
+
+            const showWarningModal = (url, advanceToStep2) => {
+                clearInterval(countdownInterval);
+                countdownProgressBar.style.transition = 'none';
+                countdownProgressBar.style.width = '100%';
+                
+                void countdownProgressBar.offsetWidth; 
+
+                warningModal.classList.add('active');
+                
+                countdownProgressBar.style.transition = 'width 4s linear';
+                countdownProgressBar.style.width = '0%';
+                
+                let timeLeft = 4;
+                countdownTimerEl.textContent = timeLeft;
+                countdownInterval = setInterval(() => {
+                    timeLeft--;
+                    countdownTimerEl.textContent = Math.max(0, timeLeft);
+                    if (timeLeft <= 0) {
+                        clearInterval(countdownInterval);
+                    }
+                }, 1000);
+
+                // If in phone guide, advance to step 2 automatically
+                if (advanceToStep2 && typeof goToConnectionStep === 'function') {
+                    goToConnectionStep(2);
+                }
+
+                setTimeout(() => {
+                    try {
+                        window.Telegram.WebApp.openLink(url);
+                    } catch (e) {
+                        console.error("TWA API failed, falling back to window.open", e);
+                        window.open(url, '_blank');
+                    }
+                    warningModal.classList.remove('active');
+                }, 4000);
+            };
+			
+           allDownloadLinks.forEach(link => {
+            // Apply only to links that look like app store/download links, and NOT to auto-setup links
+            if (link.querySelector('.icon img') && !link.querySelector('.auto-setup-icon')) { // <--- Добавлено исключение для автонастройки
+                link.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    const destinationUrl = link.href;
+                    // Check if the clicked link is inside the phone connection guide
+                    const isPhoneGuide = !!link.closest('#connection-guide-modal');
+                    showWarningModal(destinationUrl, isPhoneGuide);
+                });
+            }
+        });
+        }
+    });
+
+    
+    // --- ИЗМЕНЕНО: Скрипт оплаты полностью удален ---
+</script>
+</body>
+</html>

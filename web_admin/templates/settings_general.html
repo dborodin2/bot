@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% block title %}Основные настройки - {{ super() }}{% endblock %}
+{% block content %}
+<div class="container-fluid">
+  <div class="row">
+    <div class="col-12">
+      <h2 class="mb-4">⚙️ Основные настройки</h2>
+      
+      <form method="post">
+        {% for category, settings in grouped_settings.items() %}
+          {% if settings %}
+            {% set cat_id = 'settings_group_' ~ loop.index %}
+            <div class="card card-elev rounded-4 mb-4">
+              <div class="card-header bg-body-tertiary d-flex justify-content-between align-items-center">
+                <h5 class="card-title mb-0">{{ category }}</h5>
+                <button class="btn btn-sm btn-outline-secondary" type="button" data-bs-toggle="collapse" data-bs-target="#{{ cat_id }}" aria-expanded="false" aria-controls="{{ cat_id }}">
+                  Развернуть
+                </button>
+              </div>
+              <div id="{{ cat_id }}" class="collapse">
+                <div class="card-body">
+                {% for setting in settings %}
+                  <div class="mb-3">
+                    <label for="{{ setting.key }}" class="form-label">
+                      <code>{{ setting.key }}</code>
+                    </label>
+                    <p class="form-text text-muted mt-0">{{ setting.description }}</p>
+                    {% if setting.key == 'admin_secret_path' %}
+                      <div class="small mt-1">
+                        <a href="{{ url_for('admin.instructions') }}#changeSecretPathModal" class="link-primary">Как изменить секретный путь? Открыть инструкцию</a>
+                      </div>
+                    {% endif %}
+                    
+                    {% if setting.key == 'admin_web_password' %}
+                      <input type="password" class="form-control" id="{{ setting.key }}" name="{{ setting.key }}" value="{{ setting.value }}">
+                    {% elif setting.key == 'default_subscription_mode' %}
+                      <select class="form-control" id="{{ setting.key }}" name="{{ setting.key }}">
+                        <option value="one" {% if setting.value == 'one' %}selected{% endif %}>Один сервер (one)</option>
+                        <option value="multi" {% if setting.value == 'multi' %}selected{% endif %}>Мульти-сервер (multi)</option>
+                      </select>
+                    {% elif setting.key == 'admin_ids' %}
+                      <textarea class="form-control" id="{{ setting.key }}" name="{{ setting.key }}" rows="3" placeholder="Введите ID администраторов через запятую">{{ setting.value }}</textarea>
+                    {% elif setting.key.startswith('show_') or setting.key in ['bot_protection_enabled','yookassa_sbp_only'] %}
+                      <div class="form-check form-switch">
+                        <input class="form-check-input" type="checkbox" id="{{ setting.key }}" name="{{ setting.key }}" value="1" {% if setting.value == '1' %}checked{% endif %}>
+                        <label class="form-check-label" for="{{ setting.key }}">
+                          {% if setting.value == '1' %}Включено{% else %}Выключено{% endif %}
+                        </label>
+                      </div>
+                    {% else %}
+                      {% if setting.key in ['trial_days','trial_limit_ip','partner_percent_rub'] %}
+                        <input type="number" min="0" class="form-control" id="{{ setting.key }}" name="{{ setting.key }}" value="{{ setting.value }}">
+                      {% else %}
+                        <input type="text" class="form-control" id="{{ setting.key }}" name="{{ setting.key }}" value="{{ setting.value }}">
+                      {% endif %}
+                    {% endif %}
+
+                    {% if setting.key == 'web_2ip_token' %}
+                      <div class="small mt-1">
+                        <a href="https://2ip.ru/api-token/" target="_blank" rel="noopener noreferrer" class="link-primary">Получить токен 2ip</a>
+                      </div>
+                    {% endif %}
+                    
+                    {% if setting.key == 'platega_enabled_methods' %}
+                      <div class="alert alert-warning mt-2 mb-0 py-2 px-3" style="font-size: 0.875rem;">
+                        <strong>⚠️ Внимание:</strong> Изменение набора методов Platega выполняется через персонального менеджера. Если нужен новый метод, просто напишите ему.
+                      </div>
+                    {% endif %}
+                    
+                    {% if setting.key == 'web_user_agreement_link' %}
+                      <div class="alert alert-info mt-2 mb-3 py-2 px-3" style="font-size: 0.875rem;">
+                        <strong>💡 Подсказка:</strong> Для удобства можно использовать <a href="https://telegra.ph/" target="_blank" rel="noopener noreferrer" class="alert-link">telegra.ph</a> для создания ссылок.
+                      </div>
+                    {% endif %}
+                  </div>
+                {% endfor %}
+                </div>
+              </div>
+            </div>
+          {% endif %}
+        {% endfor %}
+        
+        <div class="d-flex justify-content-between align-items-center mt-3 gap-2 flex-wrap">
+          <div class="btn-group">
+            <a class="btn btn-secondary" href="{{ url_for('admin.dev_tools') }}">
+              <i class="bi bi-wrench"></i> Режим разработчика
+            </a>
+            <a class="btn btn-primary" href="{{ url_for('admin.settings_backup') }}">
+              <i class="bi bi-cloud-arrow-down"></i> Бэкап
+            </a>
+          </div>
+          <button type="submit" class="btn btn-primary btn-lg">
+            <i class="bi bi-save"></i> Сохранить все настройки
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Обработка переключателей
+    const switches = document.querySelectorAll('.form-check-input[type="checkbox"]');
+    switches.forEach(function(switchElement) {
+        switchElement.addEventListener('change', function() {
+            const label = this.nextElementSibling;
+            if (this.checked) {
+                label.textContent = 'Включено';
+                this.value = '1';
+            } else {
+                label.textContent = 'Выключено';
+                this.value = '0';
+            }
+        });
+    });
+});
+</script>
+{% endblock %} 

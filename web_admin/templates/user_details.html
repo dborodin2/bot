@@ -1,0 +1,1134 @@
+{% extends 'base.html' %}
+{% block title %}Пользователь {{ user['telegram_id'] }}{% endblock %}
+{% block content %}
+<div class="container-fluid">
+  {% set _main_id = user.get('current_server_id') %}
+  {% set _main_srv = None %}
+  {% if _main_id %}
+    {% set _main_srv = (servers | selectattr('id','equalto', (_main_id|int)) | list | first) %}
+  {% endif %}
+  {% if not _main_id or not _main_srv %}
+  <div class="alert alert-danger rounded-3 mb-3 d-flex align-items-center" role="alert">
+    <i class="bi bi-exclamation-triangle-fill me-2"></i>
+    <div>Внимание: у клиента основной сервер неизвестен. Назначьте новый сервер!</div>
+  </div>
+  {% endif %}
+  <div class="row justify-content-center">
+    <div class="col-12 col-xl-10 col-xxl-8">
+      <div class="card card-elev rounded-4 mb-4">
+        <div class="card-body">
+          <h4 class="card-title mb-3">👤 Пользователь <span class="text-muted">{{ user.get('username') or 'N/A' }}</span></h4>
+          <div class="row g-2">
+            <div class="col-md-6">
+              <div class="text-uppercase text-muted small mb-1"><i class="bi bi-hash"></i> Telegram ID</div>
+              <div class="d-flex align-items-center gap-2">
+                <code class="me-1 fw-semibold">{{ user['telegram_id'] }}</code>
+                <button type="button" class="btn btn-sm btn-outline-secondary copy-btn" data-copy-text="{{ user['telegram_id'] }}">Копировать</button>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="text-uppercase text-muted small mb-1"><i class="bi bi-person"></i> Username</div>
+              <div class="fw-semibold">
+                {% set real_username_val = user.get('real_username') %}
+                {% if real_username_val and real_username_val.strip() %}
+                  <a href="https://t.me/{{ real_username_val }}" target="_blank" class="text-decoration-none">
+                    @{{ real_username_val }}
+                    <i class="bi bi-box-arrow-up-right ms-1 small"></i>
+                  </a>
+                {% else %}
+                  <span class="text-muted">—</span>
+                {% endif %}
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="text-uppercase text-muted small mb-1"><i class="bi bi-envelope"></i> Email 3X-UI</div>
+              <div class="fw-semibold">{{ user['xui_client_email'] or 'N/A' }}</div>
+            </div> 
+            <div class="col-md-6">
+              <div class="text-uppercase text-muted small mb-1"><i class="bi bi-fingerprint"></i> UUID 3X-UI</div>
+              <div class="d-flex align-items-center gap-2 text-break">
+                <code class="me-1 fw-semibold">{{ user['xui_client_uuid'] or 'N/A' }}</code>
+                {% if user['xui_client_uuid'] %}
+                <button type="button" class="btn btn-sm btn-outline-secondary copy-btn" data-copy-text="{{ user['xui_client_uuid'] }}">Копировать</button>
+                {% endif %}
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="text-uppercase text-muted small mb-1"><i class="bi bi-link-45deg"></i> Страница автоподключения</div>
+              {% if connect_page_link %}
+                {% set _link = connect_page_link %}
+                {% set _short_link = _link[:30] ~ '…' if (_link|length > 30) else _link %}
+                <div class="d-flex align-items-center gap-2 text-break">
+                  <a href="{{ connect_page_link }}" target="_blank"><code class="fw-semibold">{{ _short_link }}</code></a>
+                  <button type="button" class="btn btn-sm btn-outline-secondary copy-btn" data-copy-text="{{ connect_page_link }}">Копировать</button>
+                </div>
+              {% else %}
+                <div class="text-muted">—</div>
+              {% endif %}
+            </div>
+            <div class="col-md-6">
+              <div class="text-uppercase text-muted small mb-1"><i class="bi bi-coin"></i> Партнёрский баланс</div>
+              <div class="fw-semibold">{{ user.get('partner_balance_rub', 0) }} RUB</div>
+            </div>
+            
+            <hr class="mt-2 mb-2">
+            <div class="col-md-6">
+              <div class="text-uppercase text-muted small mb-1"><i class="bi bi-hdd-stack"></i> Основной сервер</div>
+              <div class="fw-semibold">
+                {% if user['current_server_id'] %}
+                  {% set _srv = (servers | selectattr('id','equalto', (user['current_server_id']|int)) | list | first) %}
+                  {{ (_srv.name if _srv and _srv.name else 'Неизвестный') }} <span class="text-muted">(ID: {{ user['current_server_id'] }})</span>
+                {% else %}
+                  N/A
+                {% endif %}
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="text-uppercase text-muted small mb-1"><i class="bi bi-gift"></i> Триал</div>
+              <div>{% if user['is_trial_used'] %}<span class="badge bg-success">Использован</span>{% else %}<span class="badge bg-secondary">Не использован</span>{% endif %}</div>
+            </div>
+            <div class="col-md-6">
+              <div class="text-uppercase text-muted small mb-1"><i class="bi bi-calendar-event"></i> Подписка до</div>
+              <div class="fw-semibold">
+                {% if user['subscription_end_date'] %}
+                  {{ user['subscription_end_date'].strftime('%Y-%m-%d') }}
+                  {% set _end = user['subscription_end_date'] %}
+                  {% set _secs = (_end - now).total_seconds() %}
+                  {% if _secs > 0 %}
+                    {% set _days = (_secs // 86400) | int %}
+                    {% set _hours = ((_secs % 86400) // 3600) | int %}
+                    <div class="text-muted small">осталось: {% if _days > 0 %}{{ _days }} д{% else %}{{ _hours }} ч{% endif %}</div>
+                  {% else %}
+                    <div class="text-muted small">❌Истекла</div>
+                  {% endif %}
+                {% else %}
+                  <span class="text-muted">Нет</span>
+                {% endif %}
+              </div>
+              <div class="mt-2 d-flex flex-wrap gap-2" aria-label="Действия по подписке">
+                <a href="#" class="btn btn-sm btn-danger" data-bs-toggle="modal" data-bs-target="#reduceSubModal"><i class="bi bi-dash-circle"></i> Сократить</a>
+                <a href="#" class="btn btn-sm btn-success" data-bs-toggle="modal" data-bs-target="#renewSubModal"><i class="bi bi-plus-circle"></i> Продлить</a>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="text-uppercase text-muted small mb-1"><i class="bi bi-calendar-plus"></i> Дата регистрации</div>
+              <div>
+                {% set _created = user.get('created_at') %}
+                {% if _created %}
+                  {% set _dt = _created %}
+                  {% if _created is string %}{% set _dt = _created[:19].replace('T',' ') %}{% endif %}
+                  <span class="fw-semibold">{{ _dt }}</span>
+                {% else %}
+                  <span class="text-muted">—</span>
+                {% endif %}
+              </div>
+            </div>
+            <div class="col-md-6">
+                <div class="text-uppercase text-muted small mb-1"><i class="bi bi-check-circle"></i> Активен</div>
+                <div>{% if user['is_active'] %}<span class="badge bg-success">Да</span>{% else %}<span class="badge bg-danger">Нет</span>{% endif %}</div>
+            </div>
+            <div class="col-md-6">
+              <div class="text-uppercase text-muted small mb-1"><i class="bi bi-phone"></i> Лимит устройств</div>
+              <div class="fw-semibold">{{ user['limit_ip'] if user['limit_ip'] is not none and user['limit_ip'] != 0 else 'Без лимита' }}</div>
+            </div>
+            <div class="col-md-6">
+              <div class="text-uppercase text-muted small mb-1"><i class="bi bi-diagram-3"></i> Режим подписки</div>
+              <div class="d-flex align-items-center gap-2 flex-wrap">
+                <div>
+                  {% if user['subscription_mode'] == 'multi' %}
+                    <span class="badge bg-primary">🌏 Режим локаций</span>
+                  {% else %}
+                    <span class="badge bg-secondary">📱 Один сервер</span>
+                  {% endif %}
+                </div>
+                <form method="post" action="{{ url_for('admin.set_subscription_mode', telegram_id=user['telegram_id']) }}" class="d-inline">
+                  <input type="hidden" name="mode" value="{{ 'one' if user['subscription_mode'] == 'multi' else 'multi' }}">
+                  <button type="submit" class="btn btn-sm {{ 'btn-outline-secondary' if user['subscription_mode'] == 'multi' else 'btn-outline-primary' }}">
+                    {% if user['subscription_mode'] == 'multi' %}
+                      Переключить на One
+                    {% else %}
+                      Переключить на Multi
+                    {% endif %}
+                  </button>
+                </form>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="text-uppercase text-muted small mb-1">Статус аккаунта</div>
+              <div class="d-flex align-items-center justify-content-between">
+                <div>
+                  {% if user['is_blocked'] %}
+                    <span class="badge bg-danger">🚫 Заблокирован</span>
+                  {% else %}
+                    <span class="badge bg-success">✅ Активен</span>
+                  {% endif %}
+                </div>
+                <div>
+                  {% if user['is_blocked'] %}
+                    <form method="post" action="{{ url_for('admin.unblock_user', telegram_id=user['telegram_id']) }}" class="d-inline">
+                      <button type="submit" class="btn btn-sm btn-outline-success">Разблокировать</button>
+                    </form>
+                  {% else %}
+                    <form method="post" action="{{ url_for('admin.block_user', telegram_id=user['telegram_id']) }}" class="d-inline" onsubmit="return confirm('Заблокировать пользователя {{ user.telegram_id }}?');">
+                      <button type="submit" class="btn btn-sm btn-outline-danger">Заблокировать</button>
+                    </form>
+                  {% endif %}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+            <!-- Блок управления уведомлениями -->
+            <form method="POST" action="{{ url_for('admin.user_details', telegram_id=user['telegram_id']) }}" id="notificationSettingsForm">
+              <div class="card card-elev rounded-4 mb-4">
+                  <div class="card-body">
+                      <h5 class="card-title mb-3">⚙️ Управление уведомлениями</h5>
+                      <div class="alert alert-info">
+                        <i class="bi bi-info-circle-fill"></i>
+                        Позволяет отслеживать статус отправки уведомлений пользователю. За 1 день до истечения подписки и по истечении.
+                      </div>
+                      <div class="mb-2">
+                          <label class="p-2 border rounded d-flex justify-content-between align-items-center" for="notified_expiring_toggle" style="cursor: pointer;">
+                              <div>
+                                  <strong>Уведомление за 1 день</strong>
+                                  <div class="form-text mt-0">Статус: <span class="badge {% if user['notified_expiring'] %}bg-success{% else %}bg-secondary{% endif %}" id="expiring-status-badge">{% if user['notified_expiring'] %}Отправлено{% else %}Ещё не отправлено{% endif %}</span></div>
+                              </div>
+                              <div class="form-check form-switch">
+                                  <input class="form-check-input" type="checkbox" role="switch" id="notified_expiring_toggle" name="notified_expiring" style="font-size: 1.5rem;" {% if user['notified_expiring'] %}checked{% endif %}>
+                              </div>
+                          </label>
+                      </div>
+    
+                      <div class="mb-3">
+                          <label class="p-2 border rounded d-flex justify-content-between align-items-center" for="notified_expired_toggle" style="cursor: pointer;">
+                              <div>
+                                  <strong>Уведомление по истечению</strong>
+                                  <div class="form-text mt-0">Статус: <span class="badge {% if user['notified_expired'] %}bg-success{% else %}bg-secondary{% endif %}" id="expired-status-badge">{% if user['notified_expired'] %}Отправлено{% else %}Ещё не отправлено{% endif %}</span></div>
+                              </div>
+                              <div class="form-check form-switch">
+                                  <input class="form-check-input" type="checkbox" role="switch" id="notified_expired_toggle" name="notified_expired" style="font-size: 1.5rem;" {% if user['notified_expired'] %}checked{% endif %}>
+                              </div>
+                          </label>
+                      </div>
+                      <button type="submit" class="btn btn-primary w-100">Сохранить изменения</button>
+                  </div>
+              </div>
+          </form>
+    
+          
+            <!-- Блок статистики трафика пользователя (шторка) -->
+            <div class="card card-elev rounded-4 mb-4">
+              <div class="card-header bg-body-tertiary d-flex justify-content-between align-items-center">
+                <h5 class="card-title mb-0">📈 Трафик пользователя, Дата 3X-UI, IP-адреса</h5>
+                <button class="btn btn-sm btn-outline-secondary" type="button" data-bs-toggle="collapse" data-bs-target="#trafficCollapse" aria-expanded="false" aria-controls="trafficCollapse">
+                  Показать
+                </button>
+              </div>
+              <div id="trafficCollapse" class="collapse">
+                <div class="card-body">
+                  <div class="d-flex justify-content-between align-items-center mb-3">
+                    <div class="text-muted small">Кеш: 6 мин</div>
+                    <button type="button" class="btn btn-sm btn-outline-primary" onclick="loadTraffic(true)">
+                      <i class="bi bi-arrow-clockwise"></i> Обновить
+                    </button>
+                  </div>
+                  <div id="trafficLoader" class="text-center py-3">
+                    <div class="spinner-border text-primary" role="status">
+                      <span class="visually-hidden">Загрузка...</span>
+                    </div>
+                    <div class="text-muted mt-2">Загружаем трафик...</div>
+                  </div>
+                  <div id="trafficError" class="alert alert-warning d-none"></div>
+                  <div id="trafficContent" class="d-none"></div>
+                  <div class="mt-3 d-none" id="clientIpsBox">
+                    <h6 class="mb-2">IP-адреса клиента</h6>
+                    <div id="clientIps" class="small text-muted"></div>
+                    <div id="clientIpsByLocation" class="mt-2 small"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+      <!-- Блок редактирования лимита устройств -->
+      <div class="card card-elev rounded-4 mb-4">
+        <div class="card-body">
+          <h5 class="card-title mb-3">🔧 Редактирование лимита устройств</h5>
+          <form method="POST" action="{{ url_for('admin.edit_user_limit_ip', telegram_id=user['telegram_id']) }}">
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label for="limit_ip" class="form-label">Лимит устройств</label>
+                <input type="number" class="form-control" id="limit_ip" name="limit_ip" min="0" step="1" value="{{ user['limit_ip'] if user['limit_ip'] is not none else 0 }}" required>
+                <div class="form-text">0 = Без лимита</div>
+                <div class="form-text">Выберите количество устройств, которые сможет использовать пользователь одновременно</div>
+              </div>
+              <div class="col-md-6 d-flex align-items-end">
+                <button type="submit" class="btn btn-primary">
+                  <i class="bi bi-save"></i> Сохранить лимит
+                </button>
+              </div>
+            </div>
+          </form>
+        </div>
+      </div>
+      <!-- Скрытые по умолчанию сервера для этого пользователя -->
+      <div class="card card-elev rounded-4 mb-4">
+        <div class="card-body">
+          <h5 class="card-title mb-3">🙈 Скрытые сервера (включение для пользователя)</h5>
+          {% if hidden_servers and hidden_servers|length > 0 %}
+          <form method="post" action="{{ url_for('admin.save_user_hidden_servers', telegram_id=user['telegram_id']) }}">
+            <div class="row g-2">
+              {% for s in hidden_servers %}
+              <div class="col-12 col-md-6">
+                <div class="form-check form-switch">
+                  <input class="form-check-input" type="checkbox" id="hs_{{ s.id }}" name="hidden_server_ids[]" value="{{ s.id }}" {% if s.id in user_enabled_server_ids %}checked{% endif %}>
+                  <label class="form-check-label" for="hs_{{ s.id }}">{{ s.name }} <span class="text-muted">(ID: {{ s.id }})</span></label>
+                </div>
+              </div>
+              {% endfor %}
+            </div>
+            <div class="mt-3">
+              <button type="submit" class="btn btn-primary"><i class="bi bi-save"></i> Сохранить</button>
+            </div>
+          </form>
+          {% else %}
+            <div class="text-muted">Нет серверов, скрытых по умолчанию.</div>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Быстрое автоподключение (редиректы к приложениям) -->
+      <div class="card card-elev rounded-4 mb-4">
+          <div class="card-body">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="card-title mb-0">🔗 Редиректы для клиента</h5>
+          </div>
+          {% if connect_page_link %}
+            <div class="row g-3 align-items-center">
+              <div class="col-md-6">
+                <div class="d-flex align-items-center gap-2">
+                  <img src="{{ url_for('static', filename='happ.png') }}" alt="Hiddify" style="width: 24px; height: 24px;">
+                  <span class="fw-semibold">Happ</span>
+                </div>
+                <div class="mt-1">
+                  {% if happ_redirect_link %}
+                    <div class="d-flex align-items-center gap-2 flex-wrap">
+                      <a class="text-decoration-none" href="{{ happ_redirect_link }}" target="_blank">Открыть в приложении</a>
+                      <button type="button" class="btn btn-sm btn-outline-secondary copy-btn" data-copy-text="{{ happ_redirect_link }}">Копировать</button>
+                    </div>
+                  {% else %}
+                    <span class="text-muted">Недоступно</span>
+                  {% endif %}
+                </div>
+              </div>
+              <div class="col-md-6">
+                <div class="d-flex align-items-center gap-2">
+                  <img src="{{ url_for('static', filename='v2.png') }}" alt="v2rayTun" style="width: 24px; height: 24px;">
+                  <span class="fw-semibold">v2RayTun</span>
+                </div>
+                <div class="mt-1">
+                  {% if v2raytun_redirect_link %}
+                    <div class="d-flex align-items-center gap-2 flex-wrap">
+                      <a class="text-decoration-none" href="{{ v2raytun_redirect_link }}" target="_blank">Открыть в приложении</a>
+                      <button type="button" class="btn btn-sm btn-outline-secondary copy-btn" data-copy-text="{{ v2raytun_redirect_link }}">Копировать</button>
+                    </div>
+                  {% else %}
+                    <span class="text-muted">Недоступно</span>
+                  {% endif %}
+                </div>
+              </div>
+              <div class="col-12">
+                <div class="d-flex align-items-center gap-2">
+                  <button type="button" class="btn btn-outline-primary d-inline-flex align-items-center" data-bs-toggle="modal" data-bs-target="#sendInstructionModal">
+                    <img src="https://img.icons8.com/fluency/48/telegram-app.png" alt="Telegram" style="width: 20px; height: 20px; object-fit: contain;" class="me-1">
+                    Помощь клиенту
+                  </button>
+                </div>
+              </div>
+            </div>
+          {% else %}
+            <div class="text-muted">Нет данных для формирования ссылок.</div>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Индивидуальные VLESS ссылки -->
+      <div class="card card-elev rounded-4 mb-4">
+        <div class="card-body">
+          <h5 class="card-title mb-3">🧩 Индивидуальные VLESS ссылки</h5>
+          <div class="alert alert-info">
+            <i class="bi bi-info-circle-fill"></i>
+            Добавлет дополнительные VLESS ссылки для пользователя.При активной подписке.
+            Внимание! Сыллка не продлеваеться автоматически!
+            Смена имени сервера vless://....# 🇩🇪 Германия
+          </div>
+          {% if vless_overrides and vless_overrides|length > 0 %}
+          <div class="table-responsive mb-3">
+            <table class="table table-sm table-hover align-middle">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>VLESS</th>
+                  <th>Истекает (МСК)</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for ov in vless_overrides %}
+                {% set _exp = ov.expires_at_utc %}
+                <tr>
+                  <td class="text-muted">{{ ov.id }}</td>
+                  <td class="text-break small"><code>{{ ov.vless_link }}</code></td>
+                  <td>
+                    {% if _exp %}
+                      {% set _dt = _exp %}
+                      {% if _exp is string %}{% set _dt = _exp[:19].replace('T',' ') %}{% endif %}
+                      <span class="text-body">{{ _dt }}</span>
+                      <span class="text-muted small">UTC</span>
+                    {% else %}
+                      <span class="text-muted">—</span>
+                    {% endif %}
+                  </td>
+                  <td class="text-end">
+                    <form method="post" action="{{ url_for('admin.delete_vless_override', telegram_id=user['telegram_id'], override_id=ov.id) }}" onsubmit="return confirm('Удалить ссылку?');">
+                      <button type="submit" class="btn btn-sm btn-outline-danger">
+                        <i class="bi bi-trash"></i>
+                      </button>
+                    </form>
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          {% else %}
+            <div class="text-muted mb-3">Пока нет индивидуальных ссылок.</div>
+          {% endif %}
+
+          <form method="post" action="{{ url_for('admin.add_vless_override', telegram_id=user['telegram_id']) }}">
+            <div class="row g-3">
+              <div class="col-12">
+                <label for="vless_link" class="form-label">VLESS ссылка</label>
+                <input type="text" class="form-control" id="vless_link" name="vless_link" placeholder="vless://..." required>
+              </div>
+              <div class="col-md-6">
+                <label for="expires_msk" class="form-label">Окончание (МСК)</label>
+                <input type="datetime-local" class="form-control" id="expires_msk" name="expires_msk" required>
+                <div class="form-text">Время в часовом поясе Москва (MSK)</div>
+              </div>
+              <div class="col-md-6 d-flex align-items-end">
+                <button type="submit" class="btn btn-primary"><i class="bi bi-plus-circle"></i> Добавить</button>
+              </div>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      
+
+      <!-- Реферальная система: Пригласивший и рефералы -->
+      <div class="card card-elev rounded-4 mb-4">
+        <div class="card-body">
+          <h5 class="card-title mb-3">👥 Реферальная система</h5>
+          <div class="row g-2">
+            <div class="col-12 col-md-6 mb-2">
+              <div class="fw-bold">Чей реферал:</div>
+              {% if inviter %}
+                <span class="badge bg-info">{{ inviter.username or 'N/A' }} (ID: {{ inviter.telegram_id }})</span>
+              {% else %}
+                <span class="text-muted">Нет</span>
+              {% endif %}
+            </div>
+            <div class="col-12 mb-2">
+              <div class="fw-bold mb-2">Кого пригласил этот пользователь (всего: {{ referrals|length if referrals else 0 }}):</div>
+              {% if referrals and referrals|length > 0 %}
+                {% set limit = 10 %}
+                {% set total = referrals|length %}
+                <div class="table-responsive">
+                  <table class="table table-sm table-hover align-middle mb-0">
+                    <thead class="table-light">
+                      <tr>
+                        <th style="width: 40%;">Пользователь</th>
+                        <th style="width: 30%;" class="text-center">Бонус за регистрацию</th>
+                        <th style="width: 30%;" class="text-center">Бонус за оплату</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {% for ref in referrals[:limit] %}
+                        {% set ref_id = ref.telegram_id %}
+                        {% set bonuses = referral_bonuses.get(ref_id, {'join': False, 'payment': False}) %}
+                        <tr>
+                          <td>
+                            <div class="d-flex flex-column">
+                              <span class="fw-semibold">{{ ref.username or 'N/A' }}</span>
+                              <small class="text-muted">ID: {{ ref_id }}</small>
+                            </div>
+                          </td>
+                          <td class="text-center">
+                            {% if bonuses.join %}
+                              <span class="badge bg-success" data-bs-toggle="tooltip" data-bs-placement="top" title="Получен бонус за регистрацию">
+                                <i class="bi bi-check-circle-fill"></i> Получен
+                              </span>
+                            {% else %}
+                              <span class="badge bg-secondary" data-bs-toggle="tooltip" data-bs-placement="top" title="Бонус за регистрацию не получен">
+                                <i class="bi bi-x-circle"></i> Не получен
+                              </span>
+                            {% endif %}
+                          </td>
+                          <td class="text-center">
+                            {% if bonuses.payment %}
+                              <span class="badge bg-success" data-bs-toggle="tooltip" data-bs-placement="top" title="Получен бонус за первую оплату">
+                                <i class="bi bi-check-circle-fill"></i> Получен
+                              </span>
+                            {% else %}
+                              <span class="badge bg-secondary" data-bs-toggle="tooltip" data-bs-placement="top" title="Бонус за оплату не получен">
+                                <i class="bi bi-x-circle"></i> Не получен
+                              </span>
+                            {% endif %}
+                          </td>
+                        </tr>
+                      {% endfor %}
+                    </tbody>
+                  </table>
+                </div>
+                {% if total > limit %}
+                  <button class="btn btn-sm btn-outline-secondary mt-2" type="button" data-bs-toggle="collapse" data-bs-target="#moreReferrals" aria-expanded="false" aria-controls="moreReferrals" id="moreReferralsBtn">
+                    <i class="bi bi-chevron-down"></i> Показать ещё {{ total - limit }}
+                  </button>
+                  <div class="collapse mt-2" id="moreReferrals">
+                    <div class="table-responsive">
+                      <table class="table table-sm table-hover align-middle mb-0">
+                        <thead class="table-light">
+                          <tr>
+                            <th style="width: 40%;">Пользователь</th>
+                            <th style="width: 30%;" class="text-center">Бонус за регистрацию</th>
+                            <th style="width: 30%;" class="text-center">Бонус за оплату</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {% for ref in referrals[limit:] %}
+                            {% set ref_id = ref.telegram_id %}
+                            {% set bonuses = referral_bonuses.get(ref_id, {'join': False, 'payment': False}) %}
+                            <tr>
+                              <td>
+                                <div class="d-flex flex-column">
+                                  <span class="fw-semibold">{{ ref.username or 'N/A' }}</span>
+                                  <small class="text-muted">ID: {{ ref_id }}</small>
+                                </div>
+                              </td>
+                              <td class="text-center">
+                                {% if bonuses.join %}
+                                  <span class="badge bg-success" data-bs-toggle="tooltip" data-bs-placement="top" title="Получен бонус за регистрацию">
+                                    <i class="bi bi-check-circle-fill"></i> Получен
+                                  </span>
+                                {% else %}
+                                  <span class="badge bg-secondary" data-bs-toggle="tooltip" data-bs-placement="top" title="Бонус за регистрацию не получен">
+                                    <i class="bi bi-x-circle"></i> Не получен
+                                  </span>
+                                {% endif %}
+                              </td>
+                              <td class="text-center">
+                                {% if bonuses.payment %}
+                                  <span class="badge bg-success" data-bs-toggle="tooltip" data-bs-placement="top" title="Получен бонус за первую оплату">
+                                    <i class="bi bi-check-circle-fill"></i> Получен
+                                  </span>
+                                {% else %}
+                                  <span class="badge bg-secondary" data-bs-toggle="tooltip" data-bs-placement="top" title="Бонус за оплату не получен">
+                                    <i class="bi bi-x-circle"></i> Не получен
+                                  </span>
+                                {% endif %}
+                              </td>
+                            </tr>
+                          {% endfor %}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                {% endif %}
+              {% else %}
+                <span class="text-muted">Нет приглашенных пользователей</span>
+              {% endif %}
+            </div>
+            {% if ref_stats and ref_stats.count is not none %}
+            <div class="col-12 d-flex justify-content-end">
+              <button class="btn btn-outline-primary btn-sm" type="button" data-bs-toggle="modal" data-bs-target="#referralAnalyticsModal">
+                <i class="bi bi-graph-up"></i> Аналитика реферала
+              </button>
+            </div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+      <div class="card card-elev rounded-4 mb-4">
+        <div class="card-header bg-body-tertiary d-flex justify-content-between align-items-center">
+          <h5 class="card-title mb-0">💳 Платежи</h5>
+          <button class="btn btn-sm btn-outline-secondary" type="button" data-bs-toggle="collapse" data-bs-target="#paymentsCollapse" aria-expanded="false" aria-controls="paymentsCollapse">Показать</button>
+        </div>
+        <div id="paymentsCollapse" class="collapse">
+          <div class="card-body">
+            {% if payments and payments|length > 0 %}
+            <div class="table-responsive">
+              <table class="table table-sm table-hover align-middle">
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Дата</th>
+                    <th>Сумма</th>
+                  <th>Статус</th>
+                  <th class="text-end">Изменить</th>
+                    <th>Описание</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for p in payments %}
+                  <tr>
+                    <td>{{ p.payment_id }}</td>
+                    <td>{{ p.created_at|msk_datetime }}</td>
+                    <td>{{ "%.2f"|format(p.amount) }} {{ p.currency }}</td>
+                    <td>
+                      {% if p.status == 'succeeded' %}
+                        <span class="badge bg-success">Успешно</span>
+                      {% elif p.status == 'pending' %}
+                        <span class="badge bg-warning text-dark">В ожидании</span>
+                      {% else %}
+                        <span class="badge bg-danger">{{ p.status }}</span>
+                      {% endif %}
+                    </td>
+                    <td class="text-end">
+                      <form method="post" action="{{ url_for('admin.update_payment_status', telegram_id=user['telegram_id'], payment_id=p.payment_id) }}" class="d-inline-flex gap-2 align-items-center">
+                        <select class="form-select form-select-sm" name="status">
+                          {% set _st = p.status or '' %}
+                          <option value="succeeded" {% if _st=='succeeded' %}selected{% endif %}>succeeded</option>
+                          <option value="pending" {% if _st=='pending' %}selected{% endif %}>pending</option>
+                          <option value="failed" {% if _st=='failed' %}selected{% endif %}>failed</option>
+                          <option value="canceled" {% if _st=='canceled' %}selected{% endif %}>canceled</option>
+                        </select>
+                        <button type="submit" class="btn btn-sm btn-outline-primary">Сохранить</button>
+                      </form>
+                    </td>
+                    <td>{{ p.description or '' }}</td>
+                  </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+            {% else %}
+            <div class="text-muted">Нет платежей.</div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+      <div class="card card-elev rounded-4 mb-4">
+        <div class="card-body">
+          <h5 class="card-title mb-3">🎁 Активированные промокоды</h5>
+          {% if promo and promo|length > 0 %}
+            <ul class="list-group list-group-flush">
+              {% for pr in promo %}
+              <li class="list-group-item">{{ pr.code }}<span class="text-muted small"> — {{ pr.used_at|msk_datetime }}</span></li>
+              {% endfor %}
+            </ul>
+          {% else %}
+            <div class="text-muted">Нет активированных промокодов.</div>
+          {% endif %}
+        </div>
+      </div>
+      <div class="card card-elev rounded-4 mb-4">
+        <div class="card-body">
+          <h5 class="card-title mb-3">🔄 Смена сервера</h5>
+          <div class="alert alert-warning mb-3">
+            <b>Внимание!</b> После смены сервера старая конфигурация будет удалена, пользователь получит новый основной сервер. Текущий сервер: <b>{% for server in servers %}{% if server.id == user['current_server_id'] %}{{ server.name }} (ID: {{ server.id }}){% endif %}{% endfor %}</b>
+          </div>
+          <form id="changeServerForm" method="post" action="{{ url_for('admin.change_user_server', telegram_id=user['telegram_id']) }}">
+            <div class="mb-3">
+              <label for="new_server_id" class="form-label">Выберите новый сервер</label>
+              <select class="form-select" id="new_server_id" name="new_server_id" required>
+                {% for server in servers %}
+                  {% if server.id != user['current_server_id'] and (server.available_for_change is not defined or server.available_for_change) %}
+                    <option value="{{ server.id }}">{{ server.name }} (ID: {{ server.id }})</option>
+                  {% endif %}
+                {% endfor %}
+              </select>
+            </div>
+            <button type="button" class="btn btn-warning" data-bs-toggle="modal" data-bs-target="#confirmChangeServerModal">Сменить сервер</button>
+          </form>
+        </div>
+      </div>
+      <a href="{{ url_for('admin.users_list') }}" class="btn btn-light btn-lg w-100 rounded-4 mt-2"><i class="bi bi-arrow-left"></i> Назад к списку</a>
+    </div>
+  </div>
+</div>
+
+<!-- Модальное окно подтверждения отправки инструкции -->
+<div class="modal fade" id="sendInstructionModal" tabindex="-1" aria-labelledby="sendInstructionModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content rounded-4">
+      <form method="post" action="{{ url_for('admin.send_help_instructions', telegram_id=user['telegram_id']) }}">
+        <div class="modal-header">
+          <h5 class="modal-title" id="sendInstructionModalLabel">Отправить инструкцию пользователю?</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button>
+        </div>
+        <div class="modal-body">
+          <div class="alert alert-info mb-0">
+            Пользователь получит пошаговую инструкцию с ссылками на приложения и автоподключение (Happ).
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+          <button type="submit" class="btn btn-primary"><i class="bi bi-send"></i> Отправить</button>
+        </div>
+      </form>
+    </div>
+  </div>
+  </div>
+
+<!-- Modal: Referral Analytics -->
+<div class="modal fade" id="referralAnalyticsModal" tabindex="-1" aria-labelledby="referralAnalyticsLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="referralAnalyticsLabel">Аналитика реферала</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button>
+      </div>
+      <div class="modal-body">
+          {% if ref_stats %}
+          <div class="mb-2"><strong>Всего приглашённых:</strong> {{ ref_stats.count }}</div>
+          {% if ref_stats.by_currency and ref_stats.by_currency|length > 0 %}
+            <div class="mb-2"><strong>Доход от всех успешных платежей приглашённых:</strong></div>
+            <ul class="list-group list-group-flush">
+              {% for item in ref_stats.by_currency %}
+                <li class="list-group-item d-flex justify-content-between align-items-center">
+                  <span>{{ item.currency }}</span>
+                  <span><strong>{{ '%.2f'|format(item.total) }}</strong> <small class="text-muted">({{ item.count }})</small></span>
+                </li>
+              {% endfor %}
+            </ul>
+          {% else %}
+            <div class="text-muted">Платежей пока нет.</div>
+          {% endif %}
+        {% else %}
+          <div class="text-muted">Нет данных по аналитике.</div>
+        {% endif %}
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Закрыть</button>
+      </div>
+    </div>
+  </div>
+  </div>
+
+<!-- Модальное окно для уменьшения срока подписки -->
+<div class="modal fade" id="reduceSubModal" tabindex="-1" aria-labelledby="reduceSubModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content rounded-4">
+      <form method="post" action="{{ url_for('admin.reduce_subscription', telegram_id=user['telegram_id']) }}">
+        <div class="modal-header">
+          <h5 class="modal-title" id="reduceSubModalLabel">Уменьшить срок подписки</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button>
+        </div>
+        <div class="modal-body">
+          <div class="mb-3">
+            <label for="reduce_days" class="form-label">На сколько дней уменьшить?</label>
+            <input type="number" class="form-control" id="reduce_days" name="days" min="1" max="365" value="1" required>
+          </div>
+          <div class="alert alert-warning small mb-0">Действие изменит дату окончания подписки у пользователя. В режиме Multi изменение будет применено на всех локациях.</div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+          <button type="submit" class="btn btn-danger">Уменьшить</button>
+        </div>
+      </form>
+    </div>
+  </div>
+ </div>
+
+<!-- Модальное окно для продления подписки -->
+<div class="modal fade" id="renewSubModal" tabindex="-1" aria-labelledby="renewSubModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content rounded-4">
+      <form method="post" action="{{ url_for('admin.renew_subscription', telegram_id=user['telegram_id']) }}">
+        <div class="modal-header">
+          <h5 class="modal-title" id="renewSubModalLabel">Продлить подписку</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button>
+        </div>
+        <div class="modal-body">
+          <div class="mb-3">
+            <label for="days" class="form-label">На сколько дней продлить?</label>
+            <input type="number" class="form-control" id="days" name="days" min="1" max="365" value="30" required>
+          </div>
+          <div class="mb-3">
+            <label for="admin_message" class="form-label">Сообщение от админа (необязательно)</label>
+            <textarea class="form-control" id="admin_message" name="admin_message" rows="2" placeholder="Текст сообщения пользователю..."></textarea>
+          </div>
+          <div class="form-check form-switch">
+            <input class="form-check-input" type="checkbox" role="switch" id="notify_user_switch" name="notify_user" checked>
+            <label class="form-check-label" for="notify_user_switch">Отправить уведомление пользователю в Telegram (по умолчанию включён)</label>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+          <button type="submit" class="btn btn-success">Продлить</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Модальное окно подтверждения смены сервера -->
+<div class="modal fade" id="confirmChangeServerModal" tabindex="-1" aria-labelledby="confirmChangeServerModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content rounded-4">
+      <div class="modal-header">
+        <h5 class="modal-title" id="confirmChangeServerModalLabel">Подтвердите смену сервера</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button>
+      </div>
+      <div class="modal-body">
+        <p>Вы уверены, что хотите сменить сервер для этого пользователя? Старая подписка будет удалена, а пользователь получит новую ссылку.</p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+        <button type="button" class="btn btn-warning" id="confirmChangeServerBtn">Подтвердить</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    function setupNotificationToggle(checkboxId, badgeId, checkedText, uncheckedText) {
+        const toggle = document.getElementById(checkboxId);
+        const badge = document.getElementById(badgeId);
+
+        if (!toggle || !badge) return;
+
+        toggle.addEventListener('change', function() {
+            if (this.checked) {
+                badge.textContent = checkedText;
+                badge.classList.remove('bg-secondary');
+                badge.classList.add('bg-success');
+            } else {
+                badge.textContent = uncheckedText;
+                badge.classList.remove('bg-success');
+                badge.classList.add('bg-secondary');
+            }
+        });
+    }
+
+    setupNotificationToggle('notified_expiring_toggle', 'expiring-status-badge', 'Отправлено', 'Ещё не отправлено');
+    setupNotificationToggle('notified_expired_toggle', 'expired-status-badge', 'Отправлено', 'Ещё не отправлено');
+
+    const changeServerForm = document.getElementById('changeServerForm');
+    const confirmBtn = document.getElementById('confirmChangeServerBtn');
+    if (changeServerForm && confirmBtn) {
+        confirmBtn.addEventListener('click', function() {
+            changeServerForm.submit();
+        });
+    }
+    // Lazy load traffic
+    async function loadTraffic(force) {
+        try {
+            const loader = document.getElementById('trafficLoader');
+            const errorBox = document.getElementById('trafficError');
+            const content = document.getElementById('trafficContent');
+            if (loader) loader.classList.remove('d-none');
+            if (errorBox) { errorBox.classList.add('d-none'); errorBox.textContent = ''; }
+            if (content) { content.classList.add('d-none'); content.innerHTML = ''; }
+            const baseUrl = window.location.pathname.replace(/\/$/, '') + '/traffic';
+            const url = force ? (baseUrl + '?refresh=1') : baseUrl;
+            const resp = await fetch(url);
+            if (!resp.ok) {
+                if (errorBox) { errorBox.textContent = `Не удалось загрузить трафик: HTTP ${resp.status}`; errorBox.classList.remove('d-none'); }
+                return;
+            }
+            let data = null;
+            try {
+                data = await resp.json();
+            } catch (err) {
+                if (errorBox) { errorBox.textContent = 'Не удалось загрузить трафик: неверный ответ сервера'; errorBox.classList.remove('d-none'); }
+                return;
+            }
+            if (!data.ok) {
+                if (errorBox) { errorBox.textContent = `Не удалось загрузить трафик: ${data.error || 'unknown'}`; errorBox.classList.remove('d-none'); }
+                return;
+            }
+            let html = '';
+            if (data.mode === 'multi') {
+                html += '<div class="mb-3"><span class="badge bg-primary">🌏 Режим локаций</span> <span class="text-muted small">Трафик по всем доступным серверам</span></div>';
+                // Итоги
+                let totalUp = 0, totalDown = 0;
+                for (const item of (data.items || [])) {
+                    const stats = item.stats || {};
+                    totalUp += stats.up || 0; totalDown += stats.down || 0;
+                }
+                html += `<div class="alert alert-info mb-3"><h6 class="mb-2">📊 Общий трафик по всем серверам:</h6><div class="row g-2"><div class="col-md-6"><strong>Отправлено:</strong> ${ (totalUp/(1024**2)).toFixed(2) } МБ</div><div class="col-md-6"><strong>Получено:</strong> ${ (totalDown/(1024**2)).toFixed(2) } МБ</div></div></div>`;
+                // По серверам
+                for (const item of (data.items || [])) {
+                    const stats = item.stats || {};
+                    const ok = !!item.stats;
+                    const badgeClass = ok ? 'bg-success' : (item.error ? 'bg-danger' : 'bg-warning');
+                    const badgeIcon = ok ? '✅' : (item.error ? '❌' : '⚠️');
+                    html += `<div class="card card-elev mb-3"><div class="card-header bg-body-tertiary"><h6 class="mb-0">📍 ${ item.server_name || 'Сервер' } <span class="badge ${badgeClass} ms-2">${badgeIcon}</span></h6></div>`;
+                    html += '<div class="card-body">';
+                    if (ok) {
+                        html += '<div class="row g-3">';
+                        html += `<div class="col-md-6"><div class="fw-bold">Отправлено (up)</div><div class="text-primary">${ ((stats.up||0)/(1024**2)).toFixed(2) } МБ</div></div>`;
+                        html += `<div class="col-md-6"><div class="fw-bold">Получено (down)</div><div class="text-success">${ ((stats.down||0)/(1024**2)).toFixed(2) } МБ</div></div>`;
+                        // Покажем дату истечения из X-UI, если есть
+                        if (stats.expiry_time && Number(stats.expiry_time) > 0) {
+                            const dt = new Date(Number(stats.expiry_time));
+                            const dtStr = dt.toLocaleString('ru-RU');
+                            html += `<div class="col-md-6"><div class="fw-bold">Срок по 3X‑UI</div><div>${ dtStr }</div></div>`;
+                        }
+                        // enable статус и переключатель
+                        const en = !!stats.enable;
+                        const badge = en ? '<span class="badge bg-success">enable: true</span>' : '<span class="badge bg-secondary">enable: false</span>';
+                        html += `<div class="col-md-6"><div class="fw-bold">Статус ключа</div><div class="d-flex align-items-center gap-2">${badge}
+                          <form method="post" action="${window.location.pathname.replace(/\/$/, '')}/server/${ item.server_id }/enable">
+                            <input type="hidden" name="enabled" value="${ en ? '0' : '1' }">
+                            <button type="submit" class="btn btn-sm ${ en ? 'btn-outline-danger' : 'btn-outline-success' }">${ en ? 'Выключить' : 'Включить' }</button>
+                          </form>
+                        </div></div>`;
+                        if (stats.has_traffic_limit) {
+                            html += `<div class="col-md-6"><div class="fw-bold">Лимит трафика</div><div>${ (stats.total_gb||0).toFixed(2) } ГБ</div></div>`;
+                            const pct = Number(stats.usage_percent||0);
+                            const cls = pct>80?'bg-danger':(pct>60?'bg-warning':'bg-success');
+                            html += `<div class="col-md-6"><div class="fw-bold">Использовано</div><div>${ (stats.total_used_gb||0).toFixed(2) } ГБ <span class="badge ${cls}">${ pct.toFixed(1) }%</span></div></div>`;
+                        }
+                        html += '</div>';
+                        if ((stats.up||0)===0 && (stats.down||0)===0) {
+                            html += '<div class="alert alert-info mt-3" role="alert"><small>Статистика может обновляться с задержкой. Если пользователь недавно подключился, данные появятся чуть позже.</small></div>';
+                        }
+                    } else {
+                        if (item.error) {
+                            html += `<div class="alert alert-danger" role="alert"><i class="bi bi-exclamation-triangle-fill"></i> <strong>Ошибка:</strong> ${ item.error }</div>`;
+                        } else {
+                            html += '<div class="text-center py-3"><i class="bi bi-hourglass-split text-muted"></i><div class="text-muted mt-2">Нет данных по трафику</div></div>';
+                        }
+                    }
+                    html += '</div></div>';
+                }
+            } else {
+                const stats = data.stats || {};
+                html += '<div class="mb-3"><span class="badge bg-secondary">📱 Один сервер</span> <span class="text-muted small">Трафик с основного сервера</span></div>';
+                html += '<div class="row g-3">';
+                html += `<div class="col-md-6"><div class="fw-bold">Отправлено (up)</div><div class="text-primary">${ ((stats.up||0)/(1024**2)).toFixed(2) } МБ</div></div>`;
+                html += `<div class="col-md-6"><div class="fw-bold">Получено (down)</div><div class="text-success">${ ((stats.down||0)/(1024**2)).toFixed(2) } МБ</div></div>`;
+                // Покажем дату истечения из X-UI, если есть
+                if (stats.expiry_time && Number(stats.expiry_time) > 0) {
+                    const dt = new Date(Number(stats.expiry_time));
+                    const dtStr = dt.toLocaleString('ru-RU');
+                    html += `<div class="col-md-6"><div class="fw-bold">Срок по X‑UI</div><div>${ dtStr }</div></div>`;
+                }
+                // enable статус и переключатель для основного сервера
+                if (data.server && data.server.id) {
+                    const en = !!stats.enable;
+                    const badge = en ? '<span class="badge bg-success">enable: true</span>' : '<span class="badge bg-secondary">enable: false</span>';
+                    html += `<div class="col-md-6"><div class="fw-bold">Статус ключа</div><div class="d-flex align-items-center gap-2">${badge}
+                      <form method="post" action="${window.location.pathname.replace(/\/$/, '')}/server/${ data.server.id }/enable">
+                        <input type="hidden" name="enabled" value="${ en ? '0' : '1' }">
+                        <button type="submit" class="btn btn-sm ${ en ? 'btn-outline-danger' : 'btn-outline-success' }">${ en ? 'Выключить' : 'Включить' }</button>
+                      </form>
+                    </div></div>`;
+                }
+                if (stats.has_traffic_limit) {
+                    const pct = Number(stats.usage_percent||0);
+                    const cls = pct>80?'bg-danger':(pct>60?'bg-warning':'bg-success');
+                    html += `<div class="col-md-6"><div class="fw-bold">Лимит трафика</div><div>${ (stats.total_gb||0).toFixed(2) } ГБ</div></div>`;
+                    html += `<div class="col-md-6"><div class="fw-bold">Использовано</div><div>${ (stats.total_used_gb||0).toFixed(2) } ГБ <span class="badge ${cls}">${ pct.toFixed(1) }%</span></div></div>`;
+                }
+                html += '</div>';
+                if ((stats.up||0)===0 && (stats.down||0)===0) {
+                    html += '<div class="alert alert-info mt-3" role="alert"><i class="bi bi-info-circle-fill"></i> Статистика может обновляться с задержкой. Если пользователь недавно подключился, данные появятся чуть позже.</div>';
+                }
+            }
+            if (content) { content.innerHTML = html; content.classList.remove('d-none'); }
+            // Render IPs: desktop table + mobile cards + map to locations
+            const ipsBox = document.getElementById('clientIpsBox');
+            const ipsDiv = document.getElementById('clientIps');
+            const ipsByLocationDiv = document.getElementById('clientIpsByLocation');
+            if (ipsBox && ipsDiv) {
+                const ips = Array.isArray(data.ips) ? data.ips : [];
+                const ipsMap = (data.ips_map || {});
+                if (ips.length > 0) {
+                    const tableHtml = `
+                        <div id="clientIpsTableWrapper" class="d-none d-sm-block">
+                          <div class="table-responsive">
+                            <table class="table table-sm table-hover align-middle">
+                              <thead>
+                                <tr>
+                                  <th>IP</th>
+                                  <th class="d-none d-sm-table-cell">Город</th>
+                                  <th class="d-none d-md-table-cell">Регион</th>
+                                  <th class="d-none d-sm-table-cell">Страна</th>
+                                  <th class="d-none d-lg-table-cell">Часовой пояс</th>
+                                  <th class="d-none d-md-table-cell">ASN</th>
+                                </tr>
+                              </thead>
+                              <tbody id="clientIpsTbody"></tbody>
+                            </table>
+                          </div>
+                        </div>`;
+                    const cardsHtml = `
+                        <div id="clientIpsCardsWrapper" class="d-sm-none"></div>`;
+                    // map server_id -> server_name from items if present
+                    const serverIdToName = {};
+                    if (Array.isArray(data.items)) {
+                        data.items.forEach(it => { if (it.server_id && it.server_name) serverIdToName[it.server_id] = it.server_name; });
+                    }
+
+                    ipsDiv.innerHTML = tableHtml + cardsHtml;
+                    const tbody = document.getElementById('clientIpsTbody');
+                    const cardsWrap = document.getElementById('clientIpsCardsWrapper');
+                    ips.forEach((ip, idx) => {
+                        const row = document.createElement('tr');
+                        row.setAttribute('data-ip', ip);
+                        row.innerHTML = `
+                            <td><span class="badge bg-secondary">${ip}</span></td>
+                            <td class="d-none d-sm-table-cell text-muted" id="ip_city_${idx}">—</td>
+                            <td class="d-none d-md-table-cell text-muted" id="ip_region_${idx}">—</td>
+                            <td class="d-none d-sm-table-cell text-muted" id="ip_country_${idx}">—</td>
+                            <td class="d-none d-lg-table-cell text-muted" id="ip_tz_${idx}">—</td>
+                            <td class="d-none d-md-table-cell text-muted" id="ip_asn_${idx}">—</td>
+                        `;
+                        tbody.appendChild(row);
+                        // Mobile card
+                        const card = document.createElement('div');
+                        card.className = 'card mb-2 shadow-sm';
+                        card.innerHTML = `
+                            <div class="card-body py-2">
+                              <div class="fw-bold"><span class="badge bg-secondary">${ip}</span></div>
+                              <div class="small text-muted mt-2">
+                                <div><span class="text-body-secondary">Город:</span> <span id="ip_city_card_${idx}">—</span></div>
+                                <div><span class="text-body-secondary">Регион:</span> <span id="ip_region_card_${idx}">—</span></div>
+                                <div><span class="text-body-secondary">Страна:</span> <span id="ip_country_card_${idx}">—</span></div>
+                                <div><span class="text-body-secondary">Часовой пояс:</span> <span id="ip_tz_card_${idx}">—</span></div>
+                                <div><span class="text-body-secondary">ASN:</span> <span id="ip_asn_card_${idx}">—</span></div>
+                              </div>
+                            </div>`;
+                        cardsWrap.appendChild(card);
+                    });
+                    // Build mapping block by location
+                    if (ipsByLocationDiv && ipsMap && Object.keys(ipsMap).length > 0) {
+                        let mapHtml = '<div class="mt-2">';
+                        for (const [sid, ipList] of Object.entries(ipsMap)) {
+                            const title = serverIdToName[sid] ? `${serverIdToName[sid]} (ID: ${sid})` : `Сервер ID: ${sid}`;
+                            mapHtml += `<div class="mb-1"><strong>${title}:</strong> ${ (ipList||[]).length > 0 ? (ipList.join(', ')) : '<span class="text-muted">—</span>' }</div>`;
+                        }
+                        mapHtml += '</div>';
+                        ipsByLocationDiv.innerHTML = mapHtml;
+                    }
+
+                    ipsBox.classList.remove('d-none');
+                    // Enrich rows/cards with 2ip if token exists
+                    ips.forEach(async (ip, idx) => {
+                        try {
+                            const r = await fetch(`{{ url_for('api.api_ip_lookup') }}?ip=${encodeURIComponent(ip)}`);
+                            if (!r.ok) return;
+                            const j = await r.json();
+                            if (j && j.ok && j.info) {
+                                const info = j.info;
+                                const city = `${info.emoji ? info.emoji + ' ' : ''}${info.city || ''}`.trim() || '—';
+                                const region = info.region || '—';
+                                const country = `${info.country || ''}${info.code ? ' ('+info.code+')' : ''}`.trim() || '—';
+                                const tz = info.timezone || '—';
+                                const asn = (info.asn && (info.asn.name || info.asn.id)) ? `${info.asn.name || ''}${info.asn.id ? ' ['+info.asn.id+']' : ''}` : '—';
+                                const cityCell = document.getElementById(`ip_city_${idx}`);
+                                const regionCell = document.getElementById(`ip_region_${idx}`);
+                                const countryCell = document.getElementById(`ip_country_${idx}`);
+                                const tzCell = document.getElementById(`ip_tz_${idx}`);
+                                const asnCell = document.getElementById(`ip_asn_${idx}`);
+                                if (cityCell) cityCell.textContent = city;
+                                if (regionCell) regionCell.textContent = region;
+                                if (countryCell) countryCell.textContent = country;
+                                if (tzCell) tzCell.textContent = tz;
+                                if (asnCell) asnCell.textContent = asn;
+                                const cityCard = document.getElementById(`ip_city_card_${idx}`);
+                                const regionCard = document.getElementById(`ip_region_card_${idx}`);
+                                const countryCard = document.getElementById(`ip_country_card_${idx}`);
+                                const tzCard = document.getElementById(`ip_tz_card_${idx}`);
+                                const asnCard = document.getElementById(`ip_asn_card_${idx}`);
+                                if (cityCard) cityCard.textContent = city;
+                                if (regionCard) regionCard.textContent = region;
+                                if (countryCard) countryCard.textContent = country;
+                                if (tzCard) tzCard.textContent = tz;
+                                if (asnCard) asnCard.textContent = asn;
+                            }
+                        } catch (e) {
+                            // ignore
+                        }
+                    });
+                } else {
+                    ipsDiv.innerHTML = '<span class="text-muted">Нет записей IP</span>';
+                    ipsBox.classList.remove('d-none');
+                }
+            }
+            // Debug block
+            if (data.debug) {
+                console.debug('Traffic debug:', data.debug);
+            }
+        } catch (e) {
+            const errorBox = document.getElementById('trafficError');
+            if (errorBox) { errorBox.textContent = 'Не удалось загрузить трафик'; errorBox.classList.remove('d-none'); }
+        } finally {
+            const loader = document.getElementById('trafficLoader');
+            if (loader) loader.classList.add('d-none');
+        }
+    }
+    window.loadTraffic = loadTraffic;
+    loadTraffic(false);
+    // Bind copy buttons
+    document.querySelectorAll('.copy-btn').forEach(function(btn){
+      btn.addEventListener('click', function(){
+        var t = this.getAttribute('data-copy-text') || '';
+        try { navigator.clipboard.writeText(t); } catch(e) {}
+      });
+    });
+    
+    // Инициализация tooltips для бонусов
+    function initTooltips() {
+      try {
+        const tooltipTriggerList = document.querySelectorAll('[data-bs-toggle="tooltip"]');
+        tooltipTriggerList.forEach(function (tooltipTriggerEl) {
+          // Проверяем, не инициализирован ли уже tooltip
+          if (!bootstrap.Tooltip.getInstance(tooltipTriggerEl)) {
+            new bootstrap.Tooltip(tooltipTriggerEl);
+          }
+        });
+      } catch (e) {}
+    }
+    initTooltips();
+    
+    // Инициализация tooltips при раскрытии collapse
+    const moreReferralsCollapse = document.getElementById('moreReferrals');
+    if (moreReferralsCollapse) {
+      moreReferralsCollapse.addEventListener('shown.bs.collapse', function() {
+        initTooltips();
+      });
+    }
+});
+
+function copyToClipboard(text) {
+  try {
+    navigator.clipboard.writeText(text);
+  } catch (e) {}
+}
+</script>
+
+<style>
+/* Стили для переключателей, аналогичные другим страницам */
+.form-check-input[type="checkbox"].form-check-input {
+    cursor: pointer;
+    transition: background-color .2s ease-in-out, border-color .2s ease-in-out, box-shadow .2s ease-in-out, background-position .2s ease-in-out;
+}
+.form-check-input[type="checkbox"].form-check-input:focus {
+    border-color: #ced4da;
+    box-shadow: 0 0 0 0.25rem rgba(108, 117, 125, 0.5);
+}
+.form-check-input[type="checkbox"].form-check-input:checked:focus {
+    border-color: #198754;
+    box-shadow: 0 0 0 0.25rem rgba(25, 135, 84, 0.5);
+}
+
+/* Моноширинный для кода — оставляем, чтобы URL/UUID были читаемее */
+code { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace; }
+</style>
+{% endblock %} 

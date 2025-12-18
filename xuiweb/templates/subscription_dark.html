@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>{{ project_name }} - Подписка</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+        /* --- Постоянная темная тема --- */
+        :root {
+            --bg-color: #1c1c1e;
+            --card-gradient-start: #2c3e50;
+            --card-gradient-end: #4b6cb7;
+            --accent-color: #4b6cb7;
+            --text-on-card: #ffffff;
+            --text-primary: #f5f5f7;
+            --text-secondary: #8e8e93;
+            --action-bg: #2c2c2e;
+            --action-border: rgba(255, 255, 255, 0.1);
+            --modal-bg: #2c2c2e;
+            --overlay-bg: rgba(0, 0, 0, 0.7);
+            --shadow-color: rgba(0,0,0,0.2);
+            --close-btn-bg: #48484a;
+            --close-btn-color: #e0e0e0;
+            --tab-bg: #3a3a3c;
+            --tab-active-bg: #525255;
+            --tab-active-shadow: rgba(0,0,0,0.3);
+            --timer-bar-bg: #48484a;
+        }
+
+        *, *::before, *::after { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            display: flex;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 1.5rem 1rem;
+        }
+        .container { width: 100%; max-width: 420px; display: flex; flex-direction: column; gap: 1.5rem; }
+        
+        /* --- Карточка подписки --- */
+        .sub-card { border-radius: 24px; padding: 1.5rem; color: var(--text-on-card); background: linear-gradient(45deg, var(--card-gradient-start), var(--card-gradient-end)); box-shadow: 0 12px 30px -10px rgba(0, 0, 0, 0.3); display: flex; flex-direction: column; gap: 1.25rem; position: relative; overflow: hidden; }
+        .sub-card::before { content: ''; position: absolute; top: -50%; left: -50%; width: 200%; height: 200%; background: radial-gradient(circle at center, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0) 60%); transform: rotate(30deg); opacity: 0.5; }
+        .card-header { display: flex; justify-content: space-between; align-items: center; font-size: 1.25rem; font-weight: 700; }
+        .card-header .plan-name { font-size: 1rem; font-weight: 500; background-color: rgba(255,255,255,0.15); padding: 0.3rem 0.8rem; border-radius: 99px; }
+        .card-body { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; text-align: center; }
+        .detail-item { display: flex; flex-direction: column; }
+        .detail-label { font-size: 0.75rem; font-weight: 500; opacity: 0.8; }
+        .detail-value { font-size: 0.95rem; font-weight: 600; }
+        .status-badge { font-size: 0.8rem; padding: 0.25em 0.7em; border-radius: 0.5em; font-weight: 600; }
+        .status-badge.active { background: #4ade80; color: #14532d; }
+        .status-badge.expired { background: #f87171; color: #7f1d1d; }
+
+        /* --- Cписок серверов --- */
+        .server-list-card { padding: 1rem 1.25rem; border-radius: 16px; background: var(--action-bg); border: 1px solid var(--action-border); box-shadow: 0 4px 10px -5px var(--shadow-color); }
+        .server-list-card h4 { margin: 0 0 1rem 0; font-size: 1rem; font-weight: 600; color: var(--text-secondary); display: flex; align-items: center; gap: 0.75rem; }
+        .server-list-card h4 .icon { font-size: 1.1rem; }
+        .server-list { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+        .server-tag { padding: 0.4rem 0.8rem; border-radius: 8px; font-size: 0.85rem; font-weight: 500; background-color: var(--tab-bg); border: 1px solid transparent; transition: all 0.2s ease; }
+        .server-tag.active { color: var(--text-primary); background-color: rgba(75, 108, 183, 0.15); border-color: var(--accent-color); }
+        .server-tag.expired { color: var(--text-secondary); background-color: var(--tab-bg); text-decoration: line-through; opacity: 0.8; }
+
+        /* --- Список действий --- */
+        .action-list { display: flex; flex-direction: column; gap: 0.75rem; }
+        .action-btn { display: flex; align-items: center; gap: 1rem; padding: 1rem; border-radius: 16px; background: var(--action-bg); border: 1px solid var(--action-border); text-decoration: none; color: var(--text-primary); font-weight: 600; cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease; box-shadow: 0 4px 10px -5px var(--shadow-color); }
+        .action-btn:hover { transform: translateY(-2px); box-shadow: 0 6px 15px -5px var(--shadow-color); }
+        .action-btn .icon { font-size: 1.4rem; width: 24px; text-align: center; }
+        .action-btn .chevron { margin-left: auto; color: var(--text-secondary); opacity: 0.5; }
+        .copy-button.copied .icon-copy, .copy-button.copied .text-copy { display: none; }
+        .copy-button.copied .icon-check, .copy-button.copied .text-copied { display: inline-block; }
+        .copy-button .icon-check, .copy-button .text-copied { display: none; }
+
+        /* --- Модальные окна --- */
+        .modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: var(--overlay-bg); backdrop-filter: blur(5px); display: flex; justify-content: center; align-items: flex-end; z-index: 1000; opacity: 0; visibility: hidden; transition: opacity 0.3s ease, visibility 0.3s ease; }
+        .modal-overlay.active { opacity: 1; visibility: visible; }
+        .modal-content { background: var(--modal-bg); width: 100%; max-width: 450px; padding: 1rem 1rem 2rem 1rem; border-radius: 24px 24px 0 0; transform: translateY(100%); transition: transform 0.3s cubic-bezier(0.25, 1, 0.5, 1); display: flex; flex-direction: column; }
+        .modal-overlay.active .modal-content { transform: translateY(0); }
+        .modal-header { padding: 0.5rem 0 1.2rem 0; text-align: center; position: relative; }
+        .modal-header h3 { margin: 0; font-size: 1.2rem; }
+        .modal-header .close-btn { position: absolute; top: 0.25rem; right: 0.25rem; border: none; background: var(--close-btn-bg); color: var(--close-btn-color); border-radius: 50%; width: 28px; height: 28px; font-size: 1rem; cursor: pointer; line-height: 28px; }
+        .modal-body { display: flex; flex-direction: column; gap: 0.75rem; overflow-y: auto; max-height: 75vh; padding-right: 5px; }
+        .modal-body .action-btn { background-color: #3a3a3c; border: 1px solid rgba(255, 255, 255, 0.12); }
+        .modal-body .btn-icon { height: 1.5rem; width: 1.5rem; object-fit: contain; }
+        .qr-code-wrapper { background: #fff; padding: 1rem; border-radius: 20px; text-align: center; }
+        .qr-code-wrapper img { width: 100%; max-width: 250px; border-radius: 12px; display: block; margin: 0 auto; }
+        .modal-body p { font-size: 0.9rem; color: var(--text-secondary); text-align: center; margin: 0.5rem 0 0 0; }
+        
+        #timed-notice-modal .modal-content { text-align: center; padding-bottom: 1.5rem; }
+        #timed-notice-modal .modal-body p { margin-top: 0; }
+        .timer-bar-container { width: 100%; background-color: var(--timer-bar-bg); border-radius: 4px; overflow: hidden; height: 6px; margin-top: 1.5rem; }
+        .timer-bar-progress { width: 100%; height: 100%; background: var(--accent-color); border-radius: 4px; animation: countdown 4s linear forwards; }
+        @keyframes countdown { from { width: 100%; } to { width: 0%; } }
+        
+        /* --- Стили для табов --- */
+        .app-toggle-buttons { display: flex; background-color: var(--tab-bg); border-radius: 12px; padding: 4px; margin-bottom: 1rem; }
+        .app-toggle-btn { flex: 1; border: none; background: transparent; padding: 0.6rem; border-radius: 9px; font-weight: 600; font-size: 0.95rem; cursor: pointer; color: var(--text-secondary); transition: all 0.2s ease-in-out; display: flex; align-items: center; justify-content: center; gap: 0.5rem; }
+        .app-toggle-btn.active { background: var(--tab-active-bg); color: var(--text-primary); box-shadow: 0 2px 8px -2px var(--tab-active-shadow); }
+        .app-toggle-btn .app-icon { height: 1.1rem; width: 1.1rem; object-fit: contain; }
+        .app-content-panel { display: none; flex-direction: column; gap: 0.75rem; }
+        .app-content-panel.active { display: flex; }
+        .os-title { margin: 0.5rem 0 0.2rem 0.5rem; color: var(--text-secondary); font-weight: 600; font-size: 1rem; }
+        .os-title:first-child { margin-top: 0; }
+        .os-title .os-icon { width: 18px; height: 18px; }
+        
+        /* --- Слайдер инструкций --- */
+        .slider-container { position: relative; width: 100%; overflow: hidden; }
+        .slides { display: flex; transition: transform 0.3s ease-in-out; }
+        .slide { min-width: 100%; padding: 0 1rem; display: flex; flex-direction: column; align-items: center; text-align: center; }
+        .slide img { width: 100%; max-width: 300px; height: auto; border-radius: 16px; margin-bottom: 1rem; background-color: var(--action-bg); }
+        .slide-text { font-size: 1rem; font-weight: 500; min-height: 3.2em; margin-bottom: 1rem; }
+        .slider-nav { display: flex; justify-content: space-between; align-items: center; padding: 1rem; }
+        .slider-dots { display: flex; gap: 8px; }
+        .slider-dots .dot { width: 8px; height: 8px; border-radius: 50%; background-color: var(--tab-bg); transition: background-color 0.3s ease; }
+        .slider-dots .dot.active { background-color: var(--accent-color); }
+        .slider-nav-btn { background: var(--accent-color); color: var(--text-on-card); border: none; padding: 0.75rem 1.5rem; border-radius: 12px; font-weight: 600; cursor: pointer; }
+        .slider-nav-btn.prev { background: var(--tab-active-bg); }
+        .slider-nav-btn:disabled { background: var(--tab-bg); color: var(--text-secondary); cursor: not-allowed; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Карточка подписки -->
+        <div class="sub-card">
+            <div class="card-header">
+                <span>{{ project_name }}</span>
+                {% if sub_details.sub_status %}<span class="status-badge {{ 'active' if sub_details.sub_status == 'Активна' else 'expired' }}">{{ sub_details.sub_status }}</span>{% endif %}
+            </div>
+            <div class="card-body">
+                <div class="detail-item"><span class="detail-label">💁Пользователь</span><span class="detail-value">{{ sub_details.username or '—' }}</span></div>
+                <div class="detail-item"><span class="detail-label">📆Действует до</span><span class="detail-value">{{ sub_details.end_date_msk_str or '—' }}</span></div>
+                <div class="detail-item"><span class="detail-label">⏳Осталось</span><span class="detail-value">{{ sub_details.time_left_str or '—' }}</span></div>
+                <div class="detail-item"><span class="detail-label">📱Лимит устройств</span><span class="detail-value">{{ sub_details.limit_ip_display or '—' }}</span></div>
+                {% if traffic_info %}<div class="detail-item" style="grid-column: 1 / -1;"><span class="detail-label">Трафик</span><span class="detail-value">{{ traffic_info }}</span></div>{% endif %}
+            </div>
+        </div>
+
+        <!-- Доступные серверы -->
+        {% if servers_with_config %}
+        <div class="server-list-card">
+            <h4><span class="icon">🌍</span> Доступные серверы</h4>
+            <div class="server-list">
+                {% for server in servers_with_config %}
+                {% if '(Истекла)' in server %}
+                    <span class="server-tag expired">{{ server.replace(' (Истекла)', '') }}</span>
+                {% else %}
+                    <span class="server-tag active">{{ server }}</span>
+                {% endif %}
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Список действий -->
+        <div class="action-list">
+            <a href="#" class="action-btn" data-modal-target="instruction-modal"><span class="icon">💡</span><span>Как подключиться?</span><span class="chevron">›</span></a>
+            <a href="#" class="action-btn" id="show-downloads-btn"><span class="icon">📲</span><span>Скачать приложение</span><span class="chevron">›</span></a>
+            <a href="#" class="action-btn" data-modal-target="add-sub-modal"><span class="icon">🚀</span><span>Добавить подписку</span><span class="chevron">›</span></a>
+            <a href="#" class="action-btn" data-modal-target="manual-add-modal"><span class="icon">📋</span><span>Ручное добавление</span><span class="chevron">›</span></a>
+        </div>
+    </div>
+    
+    <!-- Модальные окна -->
+    <div class="modal-overlay" id="timed-notice-modal">
+        <div class="modal-content">
+            <div class="modal-header"><h3>Важный шаг⚠️</h3></div>
+            <div class="modal-body">
+                <p>После установки приложения не забудьте «🚀Добавить подписку», чтобы всё заработало.</p>
+                <div class="timer-bar-container"><div class="timer-bar-progress"></div></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="manual-add-modal">
+        <div class="modal-content">
+            <div class="modal-header"><h3>Ручное добавление</h3><button class="close-btn" data-modal-close>&times;</button></div>
+            <div class="modal-body">
+                <p style="margin-top: 0; margin-bottom: 1rem;">Отсканируйте QR-код в приложении или скопируйте ссылку и добавьте её вручную.</p>
+                <div class="qr-code-wrapper" style="margin-bottom: 1rem;">
+                    <img src="{{ qr_code_data }}" alt="QR-код для добавления подписки">
+                </div>
+                <a id="copy-btn" onclick="copyToClipboard('{{ link }}', this)" class="action-btn copy-button">
+                    <span class="icon-copy">🔗</span><span class="text-copy">Универсальная ссылка</span>
+                    <span class="icon-check">✅</span><span class="text-copied">Скопировано!</span>
+                </a>
+                {% if raw_vless_link %}
+                <a id="copy-raw-btn" onclick="copyToClipboard('{{ raw_vless_link }}', this)" class="action-btn copy-button">
+                    <span class="icon-copy">🛠️</span><span class="text-copy">Ключ VLESS (для роутера)</span>
+                    <span class="icon-check">✅</span><span class="text-copied">Скопировано!</span>
+                </a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="download-apps-modal">
+        <div class="modal-content">
+            <div class="modal-header"><h3>Скачать приложение</h3><button class="close-btn" data-modal-close>&times;</button></div>
+            <div class="app-toggle-buttons">
+                <button class="app-toggle-btn active" data-target-app="happ"><img src="/static/happ.ico" alt="Happ" class="app-icon">Happ</button>
+                <button class="app-toggle-btn" data-target-app="v2raytun"><img src="/static/v2.ico" alt="V2RayTun" class="app-icon">V2RayTun</button>
+            </div>
+            <div class="modal-body">
+                <div class="app-content-panel active" data-app-content="happ">
+                    <h4 class="os-title">iOS</h4>
+                    <a href="{{ link_ios }}" class="action-btn" target="_blank"><img src="/static/app.png" alt="iOS" class="btn-icon"><span>Happ (RU) iPhone</span></a>
+                    <a href="{{ link_ios_global }}" class="action-btn" target="_blank"><img src="/static/app.png" alt="iOS" class="btn-icon"><span>Happ (EN) iPhone</span></a>
+                    <h4 class="os-title">Android</h4>
+                    <a href="{{ link_android }}" class="action-btn" target="_blank"><img src="/static/play.png" alt="Android" class="btn-icon"><span>Happ Android</span></a>
+                    <a href="{{ link_android_apk }}" class="action-btn" target="_blank"><img src="/static/github.png" alt="GitHub" class="btn-icon"><span>Happ (APK) Android</span></a>
+                    <h4 class="os-title">Windows</h4>
+                    <a href="{{ link_windows }}" class="action-btn" target="_blank"><img src="/static/windows.png" alt="Windows" class="btn-icon"><span>Happ Windows</span></a>
+                    <h4 class="os-title">macOS</h4>
+                    <a href="{{ link_mac }}" class="action-btn" target="_blank"><img src="/static/macos.png" alt="macOS" class="btn-icon"><span>Happ macOS</span></a>
+                    <h4 class="os-title">Linux</h4>
+                    <a href="{{ link_linux }}" class="action-btn" target="_blank"><img src="/static/linux.png" alt="Linux" class="btn-icon"><span>Happ Linux</span></a>
+                </div>
+                <div class="app-content-panel" data-app-content="v2raytun">
+                    <h4 class="os-title">iOS</h4>
+                    <a href="{{ link_v2raytun_ios }}" class="action-btn" target="_blank"><img src="/static/app.png" alt="iOS" class="btn-icon"><span>V2RayTun iPhone</span></a>
+                    <h4 class="os-title">Android</h4>
+                    <a href="{{ link_v2raytun_android }}" class="action-btn" target="_blank"><img src="/static/play.png" alt="Android" class="btn-icon"><span>V2RayTun Android</span></a>
+                    <h4 class="os-title">Windows</h4>
+                    <a href="{{ link_v2raytun_windows }}" class="action-btn" target="_blank"><img src="/static/windows.png" alt="Windows" class="btn-icon"><span>V2RayTun Windows</span></a>
+                    <h4 class="os-title">macOS</h4>
+                    <a href="{{ link_v2raytun_mac }}" class="action-btn" target="_blank"><img src="/static/macos.png" alt="macOS" class="btn-icon"><span>V2RayTun macOS</span></a>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="modal-overlay" id="add-sub-modal">
+        <div class="modal-content">
+            <div class="modal-header"><h3>Добавить подписку</h3><button class="close-btn" data-modal-close>&times;</button></div>
+            <div class="modal-body">
+                <p style="margin-top: 0; margin-bottom: 1rem;">Нажмите на кнопку для авто-настройки.</p>
+                <a href="{{ auto_add_link }}" class="action-btn" target="_blank"><span>🚀</span><span>Авто-настройка Happ</span></a>
+                <a href="{{ v2raytun_auto_add_link }}" class="action-btn" target="_blank"><span>⚡️</span><span>Авто-настройка V2RayTun</span></a>
+            </div>
+        </div>
+    </div>
+
+    <!-- МОДАЛЬНОЕ ОКНО: Инструкция -->
+    <div class="modal-overlay" id="instruction-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Инструкция</h3>
+                <button class="close-btn" data-modal-close>&times;</button>
+            </div>
+            <div class="modal-body" style="padding:0;">
+                <div class="slider-container">
+                    <div class="slides">
+                        <div class="slide">
+                            <p class="slide-text">1. Перейдите в раздел 📲<b>Скачать приложение</b></p>
+                            <img src="/static/1p.gif" alt="Шаг 1">
+                        </div>
+                        <div class="slide">
+                             <p class="slide-text">2. Скачайте удобное для вас приложение для вашего устройства!</p>
+                            <img src="/static/2p.gif" alt="Шаг 2">
+                        </div>
+                        <div class="slide">
+                             <p class="slide-text">3. После установки приложения перейдите в раздел 🚀<b>Добавить подписку</b></p>
+                            <img src="/static/3p.gif" alt="Шаг 3">
+                        </div>
+                        <div class="slide">
+                             <p class="slide-text">4. Добавьте подписку в приложение, которое вы установили!</p>
+                            <img src="/static/4p.gif" alt="Шаг 4">
+                        </div>
+                        <div class="slide">
+                            <p class="slide-text">5. Готово! Выберите страну и нажмите на большую кнопку для включения!</p>
+                            <img src="/static/5p.gif" alt="Шаг 5">
+                        </div>
+                    </div>
+                </div>
+                 <div class="slider-nav">
+                    <button class="slider-nav-btn prev" id="prev-slide-btn">Назад</button>
+                    <div class="slider-dots"></div>
+                    <button class="slider-nav-btn next" id="next-slide-btn">Далее</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // --- ИНИЦИАЛИЗАЦИЯ TELEGRAM WEB APP ---
+            try {
+                let tg = window.Telegram.WebApp;
+                tg.ready();
+                tg.expand();
+                tg.setBackgroundColor('#1c1c1e');
+                tg.setHeaderColor('bg_color');
+            } catch (e) {
+                console.error("Telegram WebApp script not found or failed to initialize.", e);
+            }
+            
+            // --- ЛОГИКА МОДАЛЬНЫХ ОКОН ---
+            const openModalButtons = document.querySelectorAll('[data-modal-target]');
+            const closeModalButtons = document.querySelectorAll('[data-modal-close]');
+            const overlays = document.querySelectorAll('.modal-overlay');
+            
+            const openModal = (modal) => { if (modal) modal.classList.add('active'); };
+            const closeModal = (modal) => { if (modal) modal.classList.remove('active'); };
+
+            openModalButtons.forEach(button => { button.addEventListener('click', (e) => { e.preventDefault(); openModal(document.getElementById(button.dataset.modalTarget)); }); });
+            closeModalButtons.forEach(button => { button.addEventListener('click', () => { closeModal(button.closest('.modal-overlay')); }); });
+            overlays.forEach(overlay => { overlay.addEventListener('click', (e) => { if (e.target === overlay) closeModal(overlay); }); });
+
+            // --- ЛОГИКА УВЕДОМЛЕНИЯ ПЕРЕД СКАЧИВАНИЕМ ---
+            const showDownloadsBtn = document.getElementById('show-downloads-btn');
+            if (showDownloadsBtn) {
+                showDownloadsBtn.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    const timedModal = document.getElementById('timed-notice-modal');
+                    const downloadModal = document.getElementById('download-apps-modal');
+                    const timerBar = timedModal.querySelector('.timer-bar-progress');
+                    
+                    timerBar.style.animation = 'none';
+                    timerBar.offsetHeight;
+                    timerBar.style.animation = null; 
+
+                    openModal(timedModal);
+                    setTimeout(() => {
+                        closeModal(timedModal);
+                        openModal(downloadModal);
+                    }, 4000);
+                });
+            }
+
+            // --- ЛОГИКА ПЕРЕКЛЮЧЕНИЯ ТАБОВ В МОДАЛКЕ СКАЧИВАНИЯ ---
+            const appToggleButtons = document.querySelectorAll('.app-toggle-btn');
+            const appContentPanels = document.querySelectorAll('.app-content-panel');
+
+            appToggleButtons.forEach(button => {
+                button.addEventListener('click', () => {
+                    const targetApp = button.dataset.targetApp;
+                    appToggleButtons.forEach(btn => btn.classList.remove('active'));
+                    button.classList.add('active');
+                    appContentPanels.forEach(panel => { panel.classList.toggle('active', panel.dataset.appContent === targetApp); });
+                });
+            });
+
+            // --- ЛОГИКА: СЛАЙДЕР ИНСТРУКЦИЙ ---
+            const slider = document.querySelector('#instruction-modal .slides');
+            if(slider) {
+                const slides = slider.querySelectorAll('.slide');
+                const prevBtn = document.getElementById('prev-slide-btn');
+                const nextBtn = document.getElementById('next-slide-btn');
+                const dotsContainer = document.querySelector('#instruction-modal .slider-dots');
+                let currentIndex = 0;
+                
+                // Создаем точки
+                slides.forEach((_, i) => {
+                    const dot = document.createElement('div');
+                    dot.classList.add('dot');
+                    if (i === 0) dot.classList.add('active');
+                    dot.addEventListener('click', () => goToSlide(i));
+                    dotsContainer.appendChild(dot);
+                });
+                const dots = dotsContainer.querySelectorAll('.dot');
+
+                function updateSlider() {
+                    slider.style.transform = `translateX(-${currentIndex * 100}%)`;
+                    dots.forEach((dot, i) => dot.classList.toggle('active', i === currentIndex));
+                    prevBtn.disabled = currentIndex === 0;
+                    if (currentIndex === slides.length - 1) {
+                        nextBtn.textContent = 'Готово';
+                    } else {
+                        nextBtn.textContent = 'Далее';
+                    }
+                }
+                
+                function goToSlide(index) {
+                    currentIndex = index;
+                    updateSlider();
+                }
+
+                nextBtn.addEventListener('click', () => {
+                    if (currentIndex < slides.length - 1) {
+                        currentIndex++;
+                        updateSlider();
+                    } else {
+                        closeModal(document.getElementById('instruction-modal'));
+                    }
+                });
+
+                prevBtn.addEventListener('click', () => {
+                    if (currentIndex > 0) {
+                        currentIndex--;
+                        updateSlider();
+                    }
+                });
+                
+                // Инициализация при открытии
+                const instructionModalBtn = document.querySelector('[data-modal-target="instruction-modal"]');
+                instructionModalBtn.addEventListener('click', () => {
+                    goToSlide(0);
+                });
+            }
+        });
+
+        // --- ФУНКЦИЯ КОПИРОВАНИЯ ---
+        function copyToClipboard(text, buttonElement) {
+            if (buttonElement.classList.contains('copied')) return;
+            navigator.clipboard.writeText(text).then(() => {
+                buttonElement.classList.add('copied');
+                setTimeout(() => buttonElement.classList.remove('copied'), 2500);
+            }).catch(err => alert('Ошибка копирования.'));
+        }
+    </script>
+</body>
+</html>
